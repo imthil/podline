@@ -4,81 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="A transparent, conservation-first orca sightings and movement outlook for the Salish Sea.">
   <title>Podline — Salish Sea orca outlook</title>
-  <link rel="preconnect" href="https://unpkg.com">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <link rel="stylesheet" href="styles.css?v=3">
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script defer src="app.js?v=3" type="module"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#">Podline</a>
-    <div class="live"><span aria-hidden="true"></span> Research preview</div>
-  </header>
-
-  <main>
-    <section class="intro">
-      <p class="eyebrow">Salish Sea</p>
-      <h1>Orca movement outlook</h1>
-      <p class="lede">Explore sightings, surface currents, and a six-hour example forecast.</p>
+  <header class="topbar"><a class="brand" href="./">Podline</a><span class="live">Salish Sea</span></header>
+  <main class="track-page">
+    <section class="track-header" aria-labelledby="pod-name">
+      <div><p class="eyebrow">Last known location</p><h1 id="pod-name">Orca track</h1><p id="last-observed"></p></div>
+      <button class="method-button" id="method-button" type="button">Forecast method</button>
     </section>
-
-    <section class="workspace" aria-label="Orca movement tracker">
-      <div class="map-card">
-        <div class="map-head"><h2>Salish Sea map</h2><span>Pan or zoom to explore</span></div>
-        <div id="map" role="region" aria-label="Orca sightings and movement outlook map"></div>
-      </div>
-      <aside class="panel">
-        <div class="panel-head">
-          <div>
-            <p class="eyebrow">Latest verified group</p>
-            <h2 id="pod-name">Loading…</h2>
-          </div>
-          <span class="confidence" id="confidence">—</span>
-        </div>
-        <dl class="facts">
-          <div><dt>Last observed</dt><dd id="last-observed">—</dd></div>
-          <div><dt>Direction</dt><dd id="direction">—</dd></div>
-          <div><dt>Current</dt><dd id="current">—</dd></div>
-        </dl>
-        <p id="current-status" aria-live="polite">Loading NOAA surface currents…</p>
-        <div class="outlook">
-          <p class="eyebrow">6-hour outlook</p>
-          <p id="outlook-copy">Calculating from the latest track…</p>
-        </div>
-        <div class="legend" aria-label="Map legend">
-          <span><i class="dot verified"></i> Verified sighting</span>
-          <span><i class="dot historical"></i> Historical record</span>
-          <span><i class="line"></i> Possible movement area</span>
-        </div>
-        <button class="method-button" id="method-button" type="button">How this outlook works</button>
-      </aside>
-    </section>
-
-    <p class="notice"><strong>Give whales space.</strong> Locations may be delayed or generalized to reduce disturbance. Follow local regulations and use official navigation resources.</p>
-    <section class="cards">
-      <article><p class="eyebrow">Sightings</p><h3>Provenance first</h3><p>Every point carries a source, time, and verification status. Unverified reports never drive the outlook.</p></article>
-      <article><p class="eyebrow">Ocean layer</p><h3>Water is moving too</h3><p>Regional current vectors can gently adjust the recent travel trend—never replace observed animal behavior.</p></article>
-      <article><p class="eyebrow">Uncertainty</p><h3>A zone, not a pin</h3><p>The forecast widens with time. Orcas choose their own course; prey, sound, and social behavior are not yet modeled.</p></article>
-    </section>
+    <div class="map-card"><div id="map" role="region" aria-label="Last known location and estimated path"></div></div>
+    <div class="track-key">
+      <span><i class="dot verified" aria-hidden="true"></i>Last known</span>
+      <span id="path-key" hidden><i class="line" aria-hidden="true"></i>Predicted path</span>
+    </div>
+    <p id="track-status" role="status">Loading track…</p>
   </main>
-
   <dialog id="method-dialog">
     <form method="dialog"><button class="close" aria-label="Close">×</button></form>
-    <p class="eyebrow">Transparent by design</p>
-    <h2>How the outlook works</h2>
-    <ol>
-      <li>Use only the latest verified sightings for the selected group.</li>
-      <li>Estimate speed and heading from consecutive observations.</li>
-      <li>Blend in a small contribution from the nearest near-surface current vector.</li>
-      <li>Expand an uncertainty corridor each hour and clip the display to a six-hour horizon.</li>
-    </ol>
-    <p>This is a lightweight baseline model, not a biological prediction system. It should be validated against held-out tracks before any operational use.</p>
+    <h2>Forecast method</h2>
+    <p>The baseline updates as same-pod sightings arrive and gives more weight to recent movement. The line is a six-hour estimate from the last observation.</p>
+    <p>Hunting patterns need behavior or prey observations matched to ocean conditions. Traffic and underwater noise can affect foraging, and orcas can still cross ferry routes.</p>
   </dialog>
-
-  <footer><span>Podline MVP</span><span id="updated">Data update: —</span><a href="https://github.com/imthil/podline" target="_blank" rel="noreferrer">View project</a></footer>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="app.js?v=2" type="module"></script>
 </body>
 </html>

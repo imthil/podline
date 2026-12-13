@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import math
-import os
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -58,18 +57,41 @@ def destination(lat: float, lon: float, east_km: float, north_km: float) -> tupl
     return lat + north_km / 111.32, lon + east_km / (111.32 * math.cos(math.radians(lat)))
 
 
-def build_forecast(sightings: list[dict]) -> dict | None:
-    verified = sorted((s for s in sightings if s["status"] == "verified" and s.get("group")), key=lambda s: s["observed_at"])
+def timestamp(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def build_forecast(sightings: list[dict], *, demo: bool = False) -> dict | None:
+    verified = sorted(
+        (s for s in sightings if s["status"] == "verified" and s.get("group")),
+        key=lambda s: timestamp(s["observed_at"]),
+    )
     if len(verified) < 2:
         return None
-    a, b = verified[-2:]
-    t1, t2 = (datetime.fromisoformat(x["observed_at"].replace("Z", "+00:00")) for x in (a, b))
-    hours = max((t2 - t1).total_seconds() / 3600, 0.5)
-    north = (b["latitude"] - a["latitude"]) * 111.32 / hours
-    east = (b["longitude"] - a["longitude"]) * 111.32 * math.cos(math.radians(b["latitude"])) / hours
-    # Optional current inputs are km/h; keep influence deliberately small.
-    east += float(os.getenv("CURRENT_EAST_KMH", "0")) * 0.2
-    north += float(os.getenv("CURRENT_NORTH_KMH", "0")) * 0.2
+    b = verified[-1]
+    latest_time = timestamp(b["observed_at"])
+    age = (datetime.now(timezone.utc) - latest_time).total_seconds() / 3600
+    if not demo and not 0 <= age < 6:
+        return None
+    track = [
+        row for row in verified if row["group"] == b["group"]
+        and (latest_time - timestamp(row["observed_at"])).total_seconds() <= 12 * 3600
+    ]
+    segments = []
+    for start, end in zip(track, track[1:]):
+        end_time = timestamp(end["observed_at"])
+        hours = (end_time - timestamp(start["observed_at"])).total_seconds() / 3600
+        if not 0.25 <= hours <= 6:
+            continue
+        north = (end["latitude"] - start["latitude"]) * 111.32 / hours
+        east = (end["longitude"] - start["longitude"]) * 111.32 * math.cos(math.radians(end["latitude"])) / hours
+        age_hours = (latest_time - end_time).total_seconds() / 3600
+        segments.append((east, north, 0.5 ** (age_hours / 3)))
+    if not segments or not 0.25 <= (latest_time - timestamp(track[-2]["observed_at"])).total_seconds() / 3600 <= 6:
+        return None
+    total_weight = sum(weight for _, _, weight in segments)
+    east = sum(east * weight for east, _, weight in segments) / total_weight
+    north = sum(north * weight for _, north, weight in segments) / total_weight
     speed = math.hypot(east, north)
     angle = (math.degrees(math.atan2(east, north)) + 360) % 360
     labels = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
@@ -81,7 +103,7 @@ def build_forecast(sightings: list[dict]) -> dict | None:
     return {
         "group": b["group"], "generated_at": datetime.now(timezone.utc).isoformat(), "generated_from": b["observed_at"],
         "confidence": "low", "heading_label": label, "speed_kmh": round(speed, 1),
-        "current": {"direction_label": "not loaded", "speed_kmh": 0, "source": "Set by regional current ingestion"},
+        "segments_used": len(segments),
         "summary": f"If the recent track continues, the group may move {label}. The possible area widens quickly after three hours.",
         "path": path
     }
@@ -103,8 +125,8 @@ def main() -> None:
         historical = [s for s in data["sightings"] if s["status"] == "historical"]
     data.update({"updated_at": datetime.now(timezone.utc).isoformat(), "sightings": partner_records + historical})
     SIGHTINGS.write_text(json.dumps(data, indent=2) + "\n")
-    if forecast := build_forecast(data["sightings"]):
-        FORECAST.write_text(json.dumps(forecast, indent=2) + "\n")
+    forecast = build_forecast(data["sightings"], demo=data.get("demo", False))
+    FORECAST.write_text(json.dumps(forecast, indent=2) + "\n")
 
 
 if __name__ == "__main__":

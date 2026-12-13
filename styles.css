@@ -74,3 +74,10 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5
   #map { min-height: clamp(17rem, 47svh, 25rem); }
   .panel { padding: 1rem; }
 }
+.track-page { width: min(66rem, calc(100% - 2rem)); }
+.track-header { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .65rem; padding-block: 1.25rem .9rem; }
+.track-header h1 { font-size: clamp(1.85rem, 5vw, 3rem); }
+#last-observed { margin: .25rem 0 0; color: var(--tundora); }
+.track-key { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding-top: .8rem; }
+#track-status { margin: .25rem 0 1rem; color: var(--tundora); }
+.track-page #map { height: clamp(18rem, 61svh, 39rem); min-height: 0; }
