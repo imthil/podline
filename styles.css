@@ -90,3 +90,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5
 .report-marker { display: grid; place-items: center; }
 .report-marker .report-symbol { width: 13px; height: 13px; box-shadow: 0 0 0 1px #fff; }
 .report-popup p { margin: .25rem 0; }
+.report-outlook { border-top: 1px solid var(--alto); margin-top: .65rem; }
+.report-outlook small { display: inline-block; margin-left: .25rem; color: var(--tundora); font-size: .875rem; font-weight: 500; }
+.report-outlook-symbol { flex: 0 0 1.1rem; border-top: 2px dashed #12686e; }

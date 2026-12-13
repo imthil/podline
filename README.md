@@ -54,6 +54,8 @@ The separate reports layer reads the public [SalishSea.io Marine Mammal Occurren
 
 The same GitHub Pages job refreshes reports every six hours. A failed download leaves the checked-in snapshot available with its original date.
 
+The optional report-based movement estimate uses three reports from the same named water area and source collection, within the previous 24 hours. Successive reports must be 15–90 minutes apart, imply movement of at least 1.5 km and at most 15 km/h, and agree in heading within 75 degrees. The estimate extrapolates for one hour from the last reported time, caps speed at 10 km/h, and displays a heuristic endpoint uncertainty area of at least 4 km radius. Estimates whose one-hour window has passed are labeled as past. The heuristic can mix different groups, and the line has no coastline constraints. It is independent of the verified pod forecast.
+
 ## Forecast and environmental validation
 
 The baseline updates at each refresh. It combines velocity estimates from recent verified observations of the same pod, with a three-hour weighting half-life, and withholds live forecasts when the latest observation is six hours old. The public map shows the most recent observation and the estimated path. The line is a movement baseline and can cross land.

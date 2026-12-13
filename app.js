@@ -1,3 +1,5 @@
+import { buildReportOutlook } from './report-outlook.mjs';
+
 const map = L.map('map', { scrollWheelZoom: false }).setView([48.42, -123.25], 8);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 15, attribution: '&copy; OpenStreetMap contributors'
@@ -67,12 +69,15 @@ try {
 
 const reportsStatus = document.querySelector('#reports-status');
 const reportsToggle = document.querySelector('#reports-toggle');
+const outlookToggle = document.querySelector('#report-outlook-toggle');
+const outlookStatus = document.querySelector('#report-outlook-status');
 const snapshot = await reportsRequest;
 const snapshotTime = Date.parse(snapshot?.updated_at);
 const validReports = Array.isArray(snapshot?.reports) && Number.isFinite(snapshotTime);
 if (!validReports) {
   reportsToggle.checked = false;
   reportsStatus.textContent = 'Recent reports are temporarily unavailable.';
+  outlookStatus.textContent = 'Estimate unavailable while reports are offline.';
 } else {
   const reports = snapshot.reports.filter(report =>
     report &&
@@ -89,6 +94,7 @@ if (!validReports) {
   if (!reports.length) {
     reportsToggle.checked = false;
     reportsStatus.textContent = `No recent reports in the latest snapshot. ${freshness}`;
+    outlookStatus.textContent = 'Waiting for recent reports.';
   } else {
     const pane = map.createPane('recentReports');
     pane.style.zIndex = '390';
@@ -121,14 +127,50 @@ if (!validReports) {
       }).bindPopup(popup).addTo(layer);
     }
     reportsToggle.disabled = false;
+    const outlook = stale ? null : buildReportOutlook(reports);
+    const outlookLayer = L.layerGroup();
+    if (outlook) {
+      const outlookPane = map.createPane('reportOutlook');
+      outlookPane.style.zIndex = '395';
+      const shape = {pane: 'reportOutlook', interactive: false, color: '#12686e'};
+      L.polyline([outlook.start, outlook.end], {
+        ...shape, weight: 3, dashArray: '8 7'
+      }).addTo(outlookLayer);
+      L.circle(outlook.end, {
+        ...shape, radius: outlook.radiusMeters, weight: 2, dashArray: '3 5',
+        fillColor: '#12686e', fillOpacity: 0.12
+      }).addTo(outlookLayer);
+    }
+    const setOutlookVisible = () => {
+      outlookToggle.disabled = !reportsToggle.checked || !outlook;
+      outlookLayer.remove();
+      if (!reportsToggle.checked) {
+        outlookStatus.textContent = 'Turn on recent reports to view the estimate.';
+      } else if (!outlook) {
+        outlookStatus.textContent = stale
+          ? 'Waiting for an updated reports snapshot.'
+          : 'Too few consistent recent reports for an estimate.';
+      } else {
+        if (outlookToggle.checked) outlookLayer.addTo(map);
+        const label = Date.now() >= Date.parse(outlook.endAt) ? 'Past estimate' : 'One-hour estimate';
+        const visibility = outlookToggle.checked ? '' : ' · hidden';
+        outlookStatus.textContent = `${label}${visibility} · ${outlook.locality} · ${outlook.reportCount} reports · ${pacificTime.format(new Date(outlook.basisAt))} to ${pacificTime.format(new Date(outlook.endAt))}.`;
+      }
+    };
     const setLayerVisible = () => {
       if (reportsToggle.checked) layer.addTo(map);
       else layer.remove();
       const count = `${reports.length} ${reports.length === 1 ? 'report' : 'reports'}`;
       reportsStatus.textContent = `${count} ${reportsToggle.checked ? 'shown' : 'hidden'}. ${freshness}`;
+      setOutlookVisible();
     };
     reportsToggle.addEventListener('change', setLayerVisible);
+    outlookToggle.addEventListener('change', setOutlookVisible);
     setLayerVisible();
+    if (outlook) {
+      const remaining = Date.parse(outlook.endAt) - Date.now();
+      if (remaining > 0) setTimeout(setOutlookVisible, remaining);
+    }
     if (archiveLocation && reportsToggle.checked) {
       map.fitBounds([archiveLocation, ...reports.map(report => [report.latitude, report.longitude])], {
         padding: [32, 32],
