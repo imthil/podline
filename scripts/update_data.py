@@ -160,13 +160,19 @@ def main() -> None:
     partner_records = [s for s in data["sightings"] if s["status"] == "verified"]
     if partner_url := os.getenv("PODLINE_SIGHTINGS_URL"):
         try:
-            partner_records = fetch_partner_sightings(partner_url)
+            records = fetch_partner_sightings(partner_url)
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             print(f"Verified feed refresh skipped ({type(exc).__name__})")
         else:
-            data["demo"] = False
-            data["archive"] = False
-            print(f"Loaded {len(partner_records)} vetted pod observations")
+            latest_feed = max(timestamp(row["observed_at"]) for row in records)
+            latest_saved = max((timestamp(row["observed_at"]) for row in partner_records), default=None)
+            if latest_saved and not data.get("demo") and latest_feed < latest_saved:
+                print("Verified feed is older than the saved sighting")
+            else:
+                partner_records = records
+                data["demo"] = False
+                data["archive"] = False
+                print(f"Loaded {len(partner_records)} vetted pod observations")
     try:
         historical = fetch_obis()
     except Exception as exc:  # Keep the last usable site when an upstream service is unavailable.
@@ -174,7 +180,7 @@ def main() -> None:
         historical = [s for s in data["sightings"] if s["status"] == "historical"]
     data.update({"updated_at": datetime.now(timezone.utc).isoformat(), "sightings": partner_records + historical})
     SIGHTINGS.write_text(json.dumps(data, indent=2) + "\n")
-    forecast = build_forecast(data["sightings"], demo=data.get("demo", False))
+    forecast = None if data.get("archive") else build_forecast(data["sightings"], demo=data.get("demo", False))
     FORECAST.write_text(json.dumps(forecast, indent=2) + "\n")
 
 

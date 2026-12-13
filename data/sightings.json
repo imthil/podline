@@ -1,18 +1,20 @@
 {
-  "updated_at": "2024-11-09T19:02:00Z",
+  "updated_at": "2026-12-09T01:00:00Z",
   "demo": false,
   "archive": true,
   "sightings": [
     {
-      "id": "cwr-2024-119-end",
-      "group": "J Pod",
-      "observed_at": "2024-11-09T19:02:00Z",
-      "latitude": 47.78,
-      "longitude": -122.45,
+      "id": "orca-network-2026-12-08-k-pod-point-robinson",
+      "group": "K Pod",
+      "observed_at": "2026-12-09T01:00:00Z",
+      "latitude": 47.39,
+      "longitude": -122.37,
       "status": "verified",
-      "source": "Center for Whale Research",
-      "source_url": "https://www.whaleresearch.com/2024-119",
-      "locality": "Near President Point, Puget Sound"
+      "verification": "Photo-identified",
+      "source": "Orca Network",
+      "source_url": "https://myemail.constantcontact.com/December-11--2026-WS-Report--K-Pod---L-Pod-visit-Puget-Sound--L-Pod-makes-their-way-south-in-the-Tacoma-Narrows---T68--T68A----s.html?soid=1101447505873&aid=gbsX3Ds4z78",
+      "locality": "Off Point Robinson, Maury Island",
+      "approximate": true
     }
   ]
 }

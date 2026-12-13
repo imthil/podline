@@ -3,7 +3,7 @@
 Podline is a conservation-first prototype for viewing sourced orca sightings and a transparent six-hour movement outlook in the Salish Sea. It is designed to run on GitHub Pages with no application server.
 
 > [!IMPORTANT]
-> The public fallback is an approximate, historical J Pod encounter from the [Center for Whale Research](https://www.whaleresearch.com/2024-119). The map labels it as a research archive and withholds a movement forecast.
+> The public fallback is the photo-identified K Pod sighting off Point Robinson at 5 p.m. Pacific on December 8, 2026, from the [Orca Network](https://myemail.constantcontact.com/December-11--2026-WS-Report--K-Pod---L-Pod-visit-Puget-Sound--L-Pod-makes-their-way-south-in-the-Tacoma-Narrows---T68--T68A----s.html?soid=1101447505873&aid=gbsX3Ds4z78). The pin is approximate. Confirmed sightings stay on the default map for 14 days, then move to an optional archive layer. The fallback never feeds the verified movement forecast.
 
 ## What the MVP includes
 

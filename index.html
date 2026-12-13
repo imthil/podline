@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="styles.css?v=6">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script defer src="app.js?v=8" type="module"></script>
+  <script defer src="app.js?v=9" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -35,7 +35,7 @@
             <label class="layer-option">
               <img class="legend-orca" src="./podline.svg" alt="" width="20" height="20">
               <span id="verified-layer-label">Confirmed sighting</span>
-              <input id="verified-toggle" type="checkbox" aria-controls="map" checked disabled>
+              <input id="verified-toggle" type="checkbox" aria-controls="map" disabled>
             </label>
             <label class="layer-option">
               <i class="legend-icon report-key" aria-hidden="true"></i>
@@ -65,7 +65,7 @@
       <section class="rail-card sighting-card" aria-labelledby="sighting-label">
         <img class="card-orca" src="./podline.svg" alt="" width="38" height="38">
         <div class="sighting-detail">
-          <h2 id="sighting-label">Last confirmed sighting</h2>
+          <h2 id="sighting-label">Confirmed sightings</h2>
           <strong id="pod-name">Loading…</strong>
           <span id="last-observed" class="secondary"></span>
           <span id="track-status" class="secondary" role="status"></span>

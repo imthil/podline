@@ -152,37 +152,44 @@ async function startMap(L) {
 
   const verified = Array.isArray(data?.sightings) ? data.sightings : [];
   const latest = verified.filter(sighting => sighting?.status === 'verified' && sighting.group &&
-    validPoint([sighting.latitude, sighting.longitude]) && Number.isFinite(Date.parse(sighting.observed_at)))
+    validPoint([sighting.latitude, sighting.longitude]) && Date.parse(sighting.observed_at) <= now)
     .sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at))[0];
   const verifiedPoints = [];
   if (latest) {
+    const age = now - Date.parse(latest.observed_at);
+    const archived = !data.demo && age >= 14 * day;
     const location = [latest.latitude, latest.longitude];
     const observed = pacificDate.format(new Date(latest.observed_at));
+    const observedTime = pacificTime.format(new Date(latest.observed_at));
     const sightingSource = httpsLink(latest.source_url);
-    const title = data.demo ? 'Example sighting' : 'Confirmed sighting';
-    byId('pod-name').textContent = latest.group;
-    byId('last-observed').textContent = [latest.locality, observed].filter(Boolean).join(' · ');
-    byId('sighting-label').textContent = `Last ${title.toLowerCase()}`;
+    const title = data.demo ? 'Example sighting' : archived ? 'Archived encounter' : 'Confirmed sighting';
+    byId('pod-name').textContent = archived ? 'No recent sighting' : latest.group;
+    byId('last-observed').textContent = archived
+      ? `Archive · ${latest.group} · ${observed}`
+      : [observedTime, latest.locality].filter(Boolean).join(' · ');
+    if (data.demo) byId('sighting-label').textContent = 'Example sighting';
     byId('verified-layer-label').textContent = title;
-    if (data.archive) byId('verified-description').textContent = 'Last confirmed sighting from the research archive. Location is approximate.';
-    if (data.demo) byId('verified-description').textContent = 'Example sighting based on synthetic data.';
+    byId('verified-description').textContent = data.demo
+      ? 'Example sighting based on synthetic data.'
+      : 'Confirmed sightings are shown for 14 days. Older sightings are available in Layers.';
     if (sightingSource) {
       byId('sighting-source').href = sightingSource;
       byId('sighting-source').hidden = false;
     }
-    const age = now - Date.parse(latest.observed_at);
     const forecastPath = Array.isArray(forecast?.path)
       ? forecast.path.map(point => [point?.latitude, point?.longitude]).filter(validPoint)
       : [];
     verifiedPoints.push(location);
-    if ((data.demo || (age >= 0 && age < 6 * 60 * minute)) && forecastPath.length &&
+    if ((data.demo || (!data.archive && age < 6 * 60 * minute)) && forecastPath.length &&
         forecast.group === latest.group && forecast.generated_from === latest.observed_at) {
       L.polyline([location, ...forecastPath], { color: '#15202a', weight: 7, interactive: false }).addTo(verifiedLayer);
       L.polyline([location, ...forecastPath], { color: '#fff', weight: 3, dashArray: '7 7', interactive: false }).addTo(verifiedLayer);
       byId('track-status').textContent = data.demo ? 'Example six-hour path' : 'Six-hour pod forecast';
       verifiedPoints.push(...forecastPath);
-    } else {
-      byId('track-status').textContent = data.archive ? 'Research archive' : 'Pod forecast unavailable';
+    } else if (!archived) {
+      byId('track-status').textContent = latest.verification
+        ? [latest.verification, latest.source].filter(Boolean).join(' · ')
+        : 'Pod forecast unavailable';
     }
     const marker = L.marker(location, {
       icon: L.divIcon({
@@ -194,21 +201,27 @@ async function startMap(L) {
       alt: `${latest.group} · ${title}`,
       zIndexOffset: 500
     }).bindPopup(popupContent(`${latest.group} · ${title}`, [
-      latest.locality, pacificTime.format(new Date(latest.observed_at)),
-      latest.source, data.archive ? 'Approximate encounter location' : ''
+      latest.locality, observedTime,
+      latest.source, (data.archive || latest.approximate) ? 'Approximate encounter location' : ''
     ], sightingSource)).addTo(verifiedLayer);
 
-    byId('locate-sighting').disabled = false;
-    byId('locate-sighting').addEventListener('click', () => {
+    const locate = byId('locate-sighting');
+    if (archived) {
+      locate.setAttribute('aria-label', 'Show archived encounter on the map');
+      locate.title = 'Show archive';
+    }
+    locate.disabled = false;
+    locate.addEventListener('click', () => {
       verifiedToggle.checked = true;
       updateVisibleLayers();
       map.setView(location, Math.max(10, map.getZoom()));
       marker.openPopup();
     });
+    verifiedToggle.checked = !archived;
     verifiedToggle.disabled = false;
   } else {
-    byId('pod-name').textContent = 'Unavailable';
-    byId('track-status').textContent = 'Waiting for a confirmed sighting';
+    byId('pod-name').textContent = 'No recent sighting';
+    byId('track-status').textContent = 'Confirmed sightings unavailable';
     verifiedToggle.checked = false;
   }
 
