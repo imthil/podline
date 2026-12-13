@@ -1,0 +1,10 @@
+{
+  "updated_at": "2026-12-12T18:00:00Z",
+  "demo": true,
+  "sightings": [
+    {"id":"demo-001","group":"Example pod A","observed_at":"2026-12-12T08:00:00Z","latitude":48.350,"longitude":-123.420,"status":"verified","source":"Demonstration record — replace with licensed partner data"},
+    {"id":"demo-002","group":"Example pod A","observed_at":"2026-12-12T10:00:00Z","latitude":48.405,"longitude":-123.350,"status":"verified","source":"Demonstration record — replace with licensed partner data"},
+    {"id":"demo-003","group":"Example pod A","observed_at":"2026-12-12T12:00:00Z","latitude":48.465,"longitude":-123.275,"status":"verified","source":"Demonstration record — replace with licensed partner data"},
+    {"id":"obis-example","group":null,"observed_at":"2024-06-20T12:00:00Z","latitude":48.600,"longitude":-123.100,"status":"historical","source":"OBIS example occurrence (illustrative)"}
+  ]
+}
