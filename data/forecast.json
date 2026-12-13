@@ -1,16 +1,1 @@
-{
-  "group":"Example pod A",
-  "generated_at":"2026-12-12T18:00:00Z",
-  "generated_from":"2026-12-12T12:00:00Z",
-  "confidence":"low",
-  "heading_label":"northeast",
-  "speed_kmh":5.4,
-  "current":{"direction_label":"north-northeast","speed_kmh":1.1,"source":"SalishSeaCast-compatible demonstration vector"},
-  "summary":"If the recent track continues, the group may move northeast toward the central strait. The possible area widens quickly after three hours.",
-  "path":[
-    {"hours":0,"latitude":48.465,"longitude":-123.275,"uncertainty_km":1.5},
-    {"hours":2,"latitude":48.522,"longitude":-123.198,"uncertainty_km":4.5},
-    {"hours":4,"latitude":48.579,"longitude":-123.121,"uncertainty_km":8.0},
-    {"hours":6,"latitude":48.636,"longitude":-123.044,"uncertainty_km":12.5}
-  ]
-}
+null

@@ -1,0 +1,47 @@
+# Forecast backtest
+
+## Research encounters
+
+The [October 2024 TidyTuesday snapshot](https://github.com/rfordatascience/tidytuesday/tree/main/data/2024/2024-10-15) transcribes [Center for Whale Research encounters](https://www.whaleresearch.com/encounters-map-2026). We accepted 64 encounters labeled J, K, or L alone (43 J, 15 L, 6 K). Each has a daytime Pacific clock time, two Salish Sea positions, a 15-minute to six-hour interval, and an implied speed at or below 25 km/h. Some source times lose AM/PM during transcription. The daylight and duration checks remove obvious inconsistencies but cannot verify every clock time. Start and end positions describe encounters with pod members and can differ from a pod's center.
+
+Holding position yielded **9.20 km mean and 7.74 km median endpoint error**. These two-point encounters supplied **zero** same-encounter cases with both recent movement history and a later target. An endpoint test measures where a forecast ends at the next sighting time. It cannot establish which route the animals took between sightings.
+
+## Prey and ferry evidence
+
+- **Prey.** DFO Albion catch divided by fishing effort is an index of returning Fraser River Chinook. Using a two-day assumed availability lag and a seven-day maximum sample age yielded 29 matched origins. An exploratory rolling test scored seven later J Pod encounters after 12 earlier examples per fit. Mean endpoint error was 6.74 km holding position, 7.70 km using the average movement learned from those earlier encounters, and 7.46 km with the prey index. Seven examples are too few for a reliable conclusion, and the regional catch index does not measure prey at the whale's location. Original catch-report release times were unavailable. [DFO Albion test fishery](https://www.pac.dfo-mpo.gc.ca/fm-gp/fraser/albion-eng.html)
+- **Ferry routes.** In the post-2020 cohort, 19 origins could be joined to WSDOT's mapped corridors. Only one later case met the exploratory training threshold. Corridor distance describes geography and measures neither ferry activity nor noise. CWR documented J Pod members crossing the Kingston–Edmonds ferry lanes during the featured encounter. [WSDOT routes](https://data.wsdot.wa.gov/geospatial/DOT_TDO/FerryRoutes/FerryRoutes.htm) · [CWR encounter](https://www.whaleresearch.com/2024-119)
+- **Nearby vessels.** A separate pilot used 59 next-surfacing predictions of individual tagged Southern Resident whales over eight observation days. Holding out one day at a time, mean endpoint error was 47.5 m with movement alone and 49.7 m with a nearby-vessel bearing adjustment. Holding out the final three days gave 50.7 m and 49.7 m respectively (12 predictions). Only one eligible case had a prior ferry observation. The outcome is mixed and pertains to intervals of 15–300 seconds. [Houghton et al. study and supplements](https://doi.org/10.1371/journal.pone.0140119)
+
+## Ocean conditions
+
+**Temperature.** NOAA station observations matched 46 of 64 encounter origins. On 19 later J Pod encounters, mean error was 6.30 km holding position, 7.29 km from earlier average movement, and 9.44 km after adding water temperature. For this exploratory cohort, the temperature feature worsened prediction. The join used the preceding completed hour at a reporting station within 28 km and assumed a one-hour availability lag. Station water temperatures are a regional proxy. [NOAA CO-OPS API](https://api.tidesandcurrents.noaa.gov/api/prod/)
+
+**Currents.** NOAA harmonic tidal predictions for 2022–2024 matched nine encounter origins within 15 km of an eligible station. That yielded zero held-out cases after imposing the 12 earlier same-pod example minimum. The predictions represent tidal flow at a specific instrument depth, excluding wind-driven circulation and other non-tidal currents. [NOAA current predictions](https://tidesandcurrents.noaa.gov/noaacurrents/Stations)
+
+## Reproduce an evaluation
+
+Use a private working directory for downloaded source tables and per-encounter matches. The public map contains an attributed historical fallback, and this repository records aggregate results.
+
+```sh
+python3 scripts/import_encounters.py /tmp/orcas.csv /tmp/podline-encounters.json
+python3 scripts/backtest.py /tmp/podline-encounters.json
+python3 scripts/match_ocean.py download /tmp/podline-noaa-temp.json --first-year 2017 --last-year 2024 --temperature-only
+python3 scripts/match_ocean.py match /tmp/podline-noaa-temp.json /tmp/podline-encounters.json /tmp/podline-temp-features.json
+python3 scripts/match_ocean.py download /tmp/podline-noaa-tides.json --first-year 2022 --last-year 2024
+python3 scripts/match_ocean.py match /tmp/podline-noaa-tides.json /tmp/podline-encounters.json /tmp/podline-current-features.json
+python3 scripts/match_public_proxies.py /tmp/podline-encounters.json /tmp/podline-proxies.json \
+  --albion /tmp/podline-chinook-*.html --routes /tmp/podline-ferry.geojson
+python3 scripts/import_encounters.py /tmp/orcas.csv /tmp/podline-matched.json \
+  --conditions /tmp/podline-proxies.json --conditions /tmp/podline-current-features.json \
+  --conditions /tmp/podline-temp-features.json
+python3 scripts/backtest.py /tmp/podline-matched.json --min-train 12 --min-test 7
+```
+
+Download annual 2017–2024 Chinook catch reports via the Albion report linked above. Save [WSDOT ferry routes GeoJSON](https://data.wsdot.wa.gov/arcgis/rest/services/Shared/FerryRoutes/MapServer/1/query?where=1%3D1&outFields=Owner%2CDisplay&outSR=4326&f=geojson) to the routes file. The separate vessel pilot can be reproduced with the original study's public workbook:
+
+```sh
+curl -fsSL 'https://journals.plos.org/plosone/article/file?type=supplementary&id=info:doi/10.1371/journal.pone.0140119.s002' \
+  | python3 scripts/analyze_vessel_study.py -
+```
+
+The benchmark fits only on earlier cases for which the target was already observable. Its primary comparison uses the same matched examples per set of features and reports insufficient overlap. The public forecast requires prospectively validated improvement on withheld pod tracks before using any of these predictors.

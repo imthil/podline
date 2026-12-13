@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -51,6 +52,45 @@ def fetch_currents() -> dict:
     if not vectors:
         raise ValueError("No usable NOAA current vectors")
     return dict(observed_at=rows[0][0], vectors=vectors)
+
+
+def fetch_partner_sightings(url: str) -> list[dict]:
+    """Read an authorized export of public-ready, vetted pod observations."""
+    if urllib.parse.urlsplit(url).scheme != "https":
+        raise ValueError("The partner export must use HTTPS")
+    data = get_json(url)
+    if data.get("demo") or not isinstance(data.get("sightings"), list):
+        raise ValueError("Expected a real sightings array")
+    vetted = {}
+    conflicts = set()
+    now = datetime.now(timezone.utc)
+    for row in data["sightings"]:
+        try:
+            if row["status"] != "verified":
+                continue
+            record_id, group, source = (row[key].strip() for key in ("id", "group", "source"))
+            if not all((record_id, group, source)):
+                continue
+            observed = timestamp(row["observed_at"])
+            if observed.tzinfo is None or observed > now:
+                continue
+            lat, lon = row["latitude"], row["longitude"]
+            if not (47 <= lat <= 50.5 and -126 <= lon <= -122):
+                continue
+            record = {
+                "id": record_id, "group": group, "source": source,
+                "observed_at": observed.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+                "latitude": lat, "longitude": lon, "status": "verified",
+            }
+            if record_id in vetted and vetted[record_id] != record:
+                conflicts.add(record_id)
+            vetted[record_id] = record
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+    records = [row for key, row in vetted.items() if key not in conflicts]
+    if not records:
+        raise ValueError("The export has no usable vetted pod observations")
+    return records
 
 
 def destination(lat: float, lon: float, east_km: float, north_km: float) -> tuple[float, float]:
@@ -118,6 +158,15 @@ def main() -> None:
         CURRENTS.write_text(json.dumps(currents) + "\n")
     data = json.loads(SIGHTINGS.read_text())
     partner_records = [s for s in data["sightings"] if s["status"] == "verified"]
+    if partner_url := os.getenv("PODLINE_SIGHTINGS_URL"):
+        try:
+            partner_records = fetch_partner_sightings(partner_url)
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            print(f"Verified feed refresh skipped ({type(exc).__name__})")
+        else:
+            data["demo"] = False
+            data["archive"] = False
+            print(f"Loaded {len(partner_records)} vetted pod observations")
     try:
         historical = fetch_obis()
     except Exception as exc:  # Keep the last usable site when an upstream service is unavailable.

@@ -24,12 +24,24 @@ try {
       timeZone: 'America/Los_Angeles', timeZoneName: 'short'
     });
     document.querySelector('#pod-name').textContent = latest.group;
-    document.querySelector('.live').textContent = data.demo ? 'Synthetic demo' : 'Salish Sea';
+    document.querySelector('.live').textContent = data.demo ? 'Synthetic demo' : data.archive ? 'Research archive' : 'Salish Sea';
     document.querySelector('#last-observed').textContent = observed;
+    if (latest.locality) {
+      document.querySelector('#last-observed').append(` · ${latest.locality}`);
+    }
+    if (latest.source_url?.startsWith('https://www.whaleresearch.com/')) {
+      const link = document.querySelector('#sighting-source');
+      link.href = latest.source_url;
+      link.hidden = false;
+    } else if (latest.source) {
+      document.querySelector('#last-observed').append(` · ${latest.source}`);
+    }
     L.circleMarker(location, {radius: 8, color: '#fff', weight: 3, fillColor: '#000', fillOpacity: 1})
-      .addTo(map).bindTooltip(data.demo ? 'Example observation' : 'Last known location');
+      .addTo(map).bindTooltip(data.demo ? 'Example observation' : data.archive ? 'Approximate encounter location' : 'Last known location');
     map.setView(location, 10);
-    if (forecast?.path?.length && forecast.group === latest.group && forecast.generated_from === latest.observed_at) {
+    const age = Date.now() - Date.parse(latest.observed_at);
+    const fresh = data.demo || (age >= 0 && age < 6 * 3600000);
+    if (fresh && forecast?.path?.length && forecast.group === latest.group && forecast.generated_from === latest.observed_at) {
       const path = forecast.path.map(p => [p.latitude, p.longitude]);
       L.polyline(path, { color: '#000', weight: 7, opacity: .85 }).addTo(map);
       L.polyline(path, { color: '#fff', weight: 3, dashArray: '7 7' }).addTo(map);
@@ -37,7 +49,9 @@ try {
       status.textContent = data.demo ? 'Example six-hour path' : 'Six-hour estimated path';
       document.querySelector('#path-key').hidden = false;
     } else {
-      status.textContent = 'Waiting for enough recent sightings of this pod.';
+      status.textContent = data.archive
+        ? 'Historical sighting · live forecast unavailable.'
+        : 'Waiting for enough recent sightings of this pod.';
     }
   }
 } catch {

@@ -3,16 +3,14 @@
 Podline is a conservation-first prototype for viewing sourced orca sightings and a transparent six-hour movement outlook in the Salish Sea. It is designed to run on GitHub Pages with no application server.
 
 > [!IMPORTANT]
-> The checked-in sightings are synthetic demonstration records. Do not represent them as live whale positions. Replace them only with records you have permission to publish, and consider delaying or spatially generalizing sensitive locations.
+> The public fallback is an approximate, historical J Pod encounter from the [Center for Whale Research](https://www.whaleresearch.com/2024-119). The map labels it as a research archive and withholds a movement forecast.
 
 ## What the MVP includes
 
-- Responsive Leaflet map with verified and historical records kept visually distinct
+- Responsive Leaflet map with the latest public-ready pod observation and a forecast when recent track data is available
 - A short-horizon baseline forecast derived from consecutive verified observations
-- Increasing uncertainty with forecast time
 - Data provenance and a plain-language methodology panel
-- Six-hour GitHub Pages deployment that refreshes public OBIS occurrences and NOAA surface-current observations
-- Toggleable NOAA HF radar layer with timestamp and stale-data label. Coverage varies and is mainly coastal. Displayed currents are independent of the synthetic movement example.
+- Scheduled GitHub Pages deployment with NOAA surface-current observations available separately from the forecast
 
 ## Run locally
 
@@ -33,7 +31,7 @@ Then open `http://localhost:8000`.
 
 ## Data contract
 
-Partner sightings belong in `data/sightings.json` and must include:
+Set the Actions secret `PODLINE_SIGHTINGS_URL` to an authorized HTTPS export containing `{"sightings":[...]}`. Supply a rolling snapshot with at least the last 12 hours of each covered pod's vetted observations. The export owner should approve public display of the supplied locations and times. Only the fields below enter the public sightings snapshot:
 
 ```json
 {
@@ -47,7 +45,7 @@ Partner sightings belong in `data/sightings.json` and must include:
 }
 ```
 
-Only `verified` rows with a group label enter the forecast. OBIS records are intentionally marked `historical` because occurrence data is not the same thing as a current, staff-vetted report.
+Only rows marked `verified` by the export owner, with a stable pod identity and an actual observation timestamp including its UTC offset, enter the forecast. The feed retains the archive fallback when unavailable. Acartia and Whale Alert responses sampled for this project contained trust flags and a record `created` field but lacked both a dedicated pod ID and a separate observation timestamp. They are excluded from automatic pod forecasting.
 
 ## Forecast and environmental validation
 
@@ -58,4 +56,4 @@ The baseline updates at each refresh. It combines velocity estimates from recent
 - Compare the movement baseline against a model using traffic density and underwater noise. Use vessel traffic as a candidate penalty and land as a route constraint. Ferry corridors can still be crossed.
 - Evaluate on later, held-out pod tracks before activating environmental predictors. Measure both distance error and availability of forecasts.
 
-Useful sources: [OBIS API](https://api.obis.org/), [Orca Network Whale Sighting Network](https://orcanetwork.org/our-programs/whale-sighting-network/), and [SalishSeaCast ERDDAP](https://salishsea.eos.ubc.ca/erddap/).
+See [the backtest report](BACKTEST.md) for reproducible results and data sources.
