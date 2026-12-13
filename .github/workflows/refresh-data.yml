@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "2,17,32,47 * * * *"
 
 permissions:
   contents: read
@@ -27,6 +27,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Refresh public records and outlook
         run: python scripts/update_data.py
         env:
@@ -34,11 +37,13 @@ jobs:
       - name: Refresh SalishSea.io orca reports
         run: python scripts/refresh_recent_reports.py
         continue-on-error: true
+      - name: Generate the 30-minute report-based outlook
+        run: node scripts/generate_report_ridge.mjs
       - uses: actions/configure-pages@v5
       - name: Stage public files
         run: |
           mkdir _site
-          cp index.html styles.css app.js report-outlook.mjs _site/
+          cp index.html styles.css app.js _site/
           cp -R data _site/
       - uses: actions/upload-pages-artifact@v3
         with:

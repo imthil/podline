@@ -1,5 +1,3 @@
-import { buildReportOutlook } from './report-outlook.mjs';
-
 const map = L.map('map', { scrollWheelZoom: false }).setView([48.42, -123.25], 8);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 15, attribution: '&copy; OpenStreetMap contributors'
@@ -15,12 +13,14 @@ const pacificTime = new Intl.DateTimeFormat(undefined, {
 });
 
 async function fetchSnapshot(name) {
-  const response = await fetch(`./data/${name}.json`);
+  const cache = ['recent-reports', 'report-ridge-outlook'].includes(name) ? 'no-cache' : 'default';
+  const response = await fetch(`./data/${name}.json`, {cache});
   if (!response.ok) throw new Error(`Could not load ${name}`);
   return response.json();
 }
 
 const reportsRequest = fetchSnapshot('recent-reports').catch(() => null);
+const reportOutlookRequest = fetchSnapshot('report-ridge-outlook').catch(() => null);
 let archiveLocation = null;
 try {
   const [data, forecast] = await Promise.all(['sightings', 'forecast'].map(fetchSnapshot));
@@ -127,7 +127,21 @@ if (!validReports) {
       }).bindPopup(popup).addTo(layer);
     }
     reportsToggle.disabled = false;
-    const outlook = stale ? null : buildReportOutlook(reports);
+    const outlookSnapshot = await reportOutlookRequest;
+    const estimate = outlookSnapshot?.outlook;
+    const basisTime = Date.parse(estimate?.basisAt);
+    const endTime = Date.parse(estimate?.endAt);
+    const validPoint = point => Array.isArray(point) && point.length === 2 &&
+      point.every(Number.isFinite) && Math.abs(point[0]) <= 90 && Math.abs(point[1]) <= 180;
+    const matchesReport = validPoint(estimate?.start) && reports.some(report =>
+      Date.parse(report.reported_at) === basisTime && report.locality === estimate.locality &&
+      report.latitude === estimate.start[0] && report.longitude === estimate.start[1]);
+    const validEstimate = matchesReport && validPoint(estimate.end) &&
+      endTime - basisTime === 30 * 60000 && basisTime <= Date.now() &&
+      Date.now() - basisTime <= 24 * 60 * 60000 &&
+      Number.isFinite(estimate.radiusMeters) && estimate.radiusMeters > 0 &&
+      Number.isInteger(estimate.reportCount) && estimate.reportCount >= 3;
+    const outlook = !stale && validEstimate ? estimate : null;
     const outlookLayer = L.layerGroup();
     if (outlook) {
       const outlookPane = map.createPane('reportOutlook');
@@ -147,14 +161,15 @@ if (!validReports) {
       if (!reportsToggle.checked) {
         outlookStatus.textContent = 'Turn on recent reports to view the estimate.';
       } else if (!outlook) {
-        outlookStatus.textContent = stale
-          ? 'Waiting for an updated reports snapshot.'
-          : 'Too few consistent recent reports for an estimate.';
+        if (stale) outlookStatus.textContent = 'Waiting for an updated reports snapshot.';
+        else if (!outlookSnapshot) outlookStatus.textContent = 'The report model update is temporarily unavailable.';
+        else if (estimate) outlookStatus.textContent = 'Waiting for a recent estimate that matches this reports snapshot.';
+        else outlookStatus.textContent = 'Too few consistent recent reports for an estimate.';
       } else {
         if (outlookToggle.checked) outlookLayer.addTo(map);
-        const label = Date.now() >= Date.parse(outlook.endAt) ? 'Past estimate' : 'One-hour estimate';
+        const label = Date.now() >= endTime ? 'Past 30-minute estimate' : '30-minute estimate';
         const visibility = outlookToggle.checked ? '' : ' · hidden';
-        outlookStatus.textContent = `${label}${visibility} · ${outlook.locality} · ${outlook.reportCount} reports · ${pacificTime.format(new Date(outlook.basisAt))} to ${pacificTime.format(new Date(outlook.endAt))}.`;
+        outlookStatus.textContent = `${label}${visibility} · ${outlook.locality} · ${outlook.reportCount} reports · ${pacificTime.format(new Date(basisTime))} to ${pacificTime.format(new Date(endTime))}.`;
       }
     };
     const setLayerVisible = () => {
@@ -168,7 +183,7 @@ if (!validReports) {
     outlookToggle.addEventListener('change', setOutlookVisible);
     setLayerVisible();
     if (outlook) {
-      const remaining = Date.parse(outlook.endAt) - Date.now();
+      const remaining = endTime - Date.now();
       if (remaining > 0) setTimeout(setOutlookVisible, remaining);
     }
     if (archiveLocation && reportsToggle.checked) {

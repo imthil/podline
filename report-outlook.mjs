@@ -56,6 +56,11 @@ export function buildReportOutlook(reports, nowMs = Date.now()) {
         end: [last.latitude + (north / distance * speed) / KM_PER_DEGREE,
           last.longitude + (east / distance * speed) / lonScale],
         radiusMeters: Math.max(4000, Math.abs(a.speed - b.speed) * 700 + 2500),
+        pattern: [
+          a.speed, b.speed, cosine,
+          (a.north * b.east - a.east * b.north) / (a.distance * b.distance),
+          (middle.time - first.time) / HOUR, (last.time - middle.time) / HOUR
+        ],
         locality: last.locality,
         reportCount: 3,
         basisAt: new Date(last.time).toISOString(),

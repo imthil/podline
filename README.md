@@ -52,9 +52,9 @@ Only rows marked `verified` by the export owner, with a stable pod identity and 
 
 The separate reports layer reads the public [SalishSea.io Marine Mammal Occurrences archive](https://salishsea.io/datasets/occurrences-v1) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The importer keeps up to 50 orca reports from the last seven days, rounds coordinates to two decimal places, and credits SalishSea.io and the source collection. Times are labeled as reported because some records reflect report entry. Pod IDs are unverified in this archive. The reports snapshot is independent of the verified marker and forecast inputs.
 
-The same GitHub Pages job refreshes reports every six hours. A failed download leaves the checked-in snapshot available with its original date.
+The GitHub Pages job is scheduled every 15 minutes. A failed download leaves the checked-in reports snapshot available with its original date.
 
-The optional report-based movement estimate uses three reports from the same named water area and source collection, within the previous 24 hours. Successive reports must be 15–90 minutes apart, imply movement of at least 1.5 km and at most 15 km/h, and agree in heading within 75 degrees. The estimate extrapolates for one hour from the last reported time, caps speed at 10 km/h, and displays a heuristic endpoint uncertainty area of at least 4 km radius. Estimates whose one-hour window has passed are labeled as past. The heuristic can mix different groups, and the line has no coastline constraints. It is independent of the verified pod forecast.
+The optional report-based movement estimate uses three reports from the same named water area and source collection, within the previous 24 hours. Successive reports must be 15–90 minutes apart, imply movement of at least 1.5 km and at most 15 km/h, and agree in heading within 75 degrees. GitHub Actions runs a frozen lightweight ridge model that predicts the 30-minute displacement relative to the last report, capped at 5 km. The shaded endpoint area is heuristic. The page labels expired estimates as past. The input reports can mix different groups, and the line has no coastline constraints. This layer is independent of the verified pod forecast.
 
 ## Forecast and environmental validation
 

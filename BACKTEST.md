@@ -1,5 +1,22 @@
 # Forecast backtest
 
+## Thirty-minute report-based ridge model
+
+The model fits along-heading and cross-heading displacement using two recent leg speeds, turning angle, and report intervals. Ridge penalty is fixed at 10. Inputs are standardized using the training set, and outputs are capped at 5 km. The published coefficients were frozen after fitting 340 cases whose target times predate 2026. No verified pod data enter this model.
+
+On 49 held-out cases in 2026, mean endpoint error was **2.41 km for ridge**, **2.88 km for straight-line extrapolation**, and **3.09 km for holding the last report**. Giving each of the 34 days equal weight, the average improvement over holding position was 0.58 km (95% day-bootstrap interval 0.16–0.97 km). With a modeled 15-minute source delay and 15-minute refresh, 46 cases remained, with mean errors of 2.42 km for ridge and 3.16 km for holding position. A six-hour refresh yielded six cases.
+
+The match is the next eligible report closest to 30 minutes (within five minutes either side) in the same collection and named water area. Reports had no verified shared pod identity and historical availability was simulated. These scores measure accuracy against later reports, with no independent measurement of actual whale location. The refresh simulation assumes GitHub jobs run on schedule.
+
+To reproduce, download the [SalishSea.io archive](https://salishsea.io/datasets/occurrences-v1). The frozen model uses the archive snapshot downloaded December 12, 2026 (Pacific time). New archive editions can alter dates and coordinates:
+
+```sh
+python3 -B -c 'import json,sys; from datetime import datetime,timezone; from scripts.refresh_recent_reports import archive_reports; print(json.dumps(archive_reports(sys.argv[1],datetime.now(timezone.utc),window=None)))' /tmp/salishsea-occurrences-v1.zip \
+  | node scripts/backtest_reports.mjs --ridge
+```
+
+Use `--export-ridge` in place of `--ridge` to reproduce the coefficients.
+
 ## Research encounters
 
 The [October 2024 TidyTuesday snapshot](https://github.com/rfordatascience/tidytuesday/tree/main/data/2024/2024-10-15) transcribes [Center for Whale Research encounters](https://www.whaleresearch.com/encounters-map-2026). We accepted 64 encounters labeled J, K, or L alone (43 J, 15 L, 6 K). Each has a daytime Pacific clock time, two Salish Sea positions, a 15-minute to six-hour interval, and an implied speed at or below 25 km/h. Some source times lose AM/PM during transcription. The daylight and duration checks remove obvious inconsistencies but cannot verify every clock time. Start and end positions describe encounters with pod members and can differ from a pod's center.

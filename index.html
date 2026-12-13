@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="styles.css?v=5">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script defer src="app.js?v=6" type="module"></script>
+  <script defer src="app.js?v=7" type="module"></script>
 </head>
 <body>
   <header class="topbar"><a class="brand" href="./">Podline</a><span class="live">Salish Sea</span></header>
@@ -35,7 +35,7 @@
         <label class="reports-toggle">
           <input id="report-outlook-toggle" type="checkbox" aria-controls="map" aria-describedby="report-outlook-status report-outlook-note" disabled>
           <i class="report-outlook-symbol" aria-hidden="true"></i>
-          <span>Report-based outlook <small>Low confidence</small></span>
+          <span>30-minute report outlook <small>Low confidence</small></span>
         </label>
         <p id="report-outlook-status" role="status">Checking for consistent recent reports…</p>
         <p id="report-outlook-note">Reported times can be approximate, and sightings may describe different pods. The shaded area shows uncertainty around the estimated endpoint.</p>
@@ -46,7 +46,7 @@
     <form method="dialog"><button class="close" aria-label="Close">×</button></form>
     <h2>Forecast method</h2>
     <p>The baseline updates as same-pod sightings arrive and gives more weight to recent movement. The line is a six-hour estimate from the last observation.</p>
-    <p>The separate report-based outlook uses the recent pattern of nearby SalishSea.io reports for a one-hour estimate. Pod identity is unverified.</p>
+    <p>The separate 30-minute outlook uses ridge regression to estimate where a follow-up SalishSea.io report might appear. It uses nearby reports with a consistent recent direction. Pod identity is unverified.</p>
     <p>Hunting patterns need behavior or prey observations matched to ocean conditions. Traffic and underwater noise can affect foraging, and orcas can still cross ferry routes.</p>
   </dialog>
 </body>

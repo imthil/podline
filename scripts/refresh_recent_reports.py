@@ -17,7 +17,7 @@ MAX_OCCURRENCES = 80 * 1024 * 1024
 WINDOW = timedelta(days=7)
 
 
-def recent_reports(archive, now):
+def archive_reports(archive, now, window=WINDOW):
     reports = {}
     with ZipFile(archive) as data:
         entry = data.getinfo("occurrence.txt")
@@ -45,7 +45,7 @@ def recent_reports(archive, now):
                     lon = float(row["decimalLongitude"])
                 except (TypeError, ValueError, AttributeError):
                     continue
-                if reported.tzinfo is None or not now - WINDOW <= reported <= now:
+                if reported.tzinfo is None or reported > now or (window is not None and reported < now - window):
                     continue
                 if not (47 <= lat <= 50.5 and -126 <= lon <= -122):
                     continue
@@ -57,7 +57,11 @@ def recent_reports(archive, now):
                     "source": row["datasetName"] or "SalishSea.io",
                     "locality": row.get("locality") or "",
                 }
-    return sorted(reports.values(), key=lambda r: r["reported_at"], reverse=True)[:50]
+    return sorted(reports.values(), key=lambda r: r["reported_at"], reverse=True)
+
+
+def recent_reports(archive, now):
+    return archive_reports(archive, now)[:50]
 
 
 def main():
