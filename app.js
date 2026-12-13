@@ -7,7 +7,7 @@ if (!sightingsResponse.ok || !forecastResponse.ok) throw new Error('Tracker data
 const sightingsData = await sightingsResponse.json();
 const forecast = await forecastResponse.json();
 
-const map = L.map('map', { zoomControl: false }).setView([48.42, -123.25], 8);
+const map = L.map('map', { zoomControl: false, scrollWheelZoom: false }).setView([48.42, -123.25], 8);
 new ResizeObserver(() => map.invalidateSize({ pan: false })).observe(document.querySelector('#map'));
 L.control.zoom({ position: 'bottomright' }).addTo(map);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -27,10 +27,10 @@ for (const sighting of sightingsData.sightings) {
 }
 
 const track = sightingsData.sightings.filter(s => s.status === 'verified' && s.group === forecast.group).map(s => [s.latitude, s.longitude]);
-L.polyline(track, { color:'#9ef0d0', weight:3, opacity:.8 }).addTo(map);
-L.polyline(forecast.path.map(p => [p.latitude,p.longitude]), { color:'#4dc6cd', weight:3, dashArray:'8 10' }).addTo(map);
+L.polyline(track, { color:'#000000', weight:3, opacity:.85 }).addTo(map);
+L.polyline(forecast.path.map(p => [p.latitude,p.longitude]), { color:'#4a4a4a', weight:4, dashArray:'8 8' }).addTo(map);
 const last = forecast.path.at(-1);
-L.circle([last.latitude,last.longitude], { radius:last.uncertainty_km*1000, color:'#4dc6cd', weight:2, fillColor:'#4dc6cd', fillOpacity:.12, dashArray:'5 8' }).addTo(map);
+L.circle([last.latitude,last.longitude], { radius:last.uncertainty_km*1000, color:'#4a4a4a', weight:2, fillColor:'#4a4a4a', fillOpacity:.16, dashArray:'5 8' }).addTo(map);
 map.fitBounds([...track, ...forecast.path.map(p => [p.latitude, p.longitude])], { padding: [55, 55], maxZoom: 10 });
 
 document.querySelector('#pod-name').textContent = forecast.group;

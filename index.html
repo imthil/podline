@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#061922">
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="A transparent, conservation-first orca sightings and movement outlook for the Salish Sea.">
   <title>Podline — Salish Sea orca outlook</title>
   <link rel="preconnect" href="https://unpkg.com">
@@ -18,13 +18,16 @@
 
   <main>
     <section class="intro">
-      <p class="eyebrow">Salish Sea · movement outlook</p>
-      <h1>Where might the pod move next?</h1>
-      <p class="lede">Recent sightings, travel direction, and near-surface currents—combined into a cautious, explainable outlook.</p>
-      <div class="notice"><strong>Not a navigation or whale-finding tool.</strong> Locations may be delayed or generalized to reduce disturbance. Give whales space and follow local regulations.</div>
+      <p class="eyebrow">Salish Sea</p>
+      <h1>Orca movement outlook</h1>
+      <p class="lede">Explore sightings, surface currents, and a six-hour example forecast.</p>
     </section>
 
     <section class="workspace" aria-label="Orca movement tracker">
+      <div class="map-card">
+        <div class="map-head"><h2>Salish Sea map</h2><span>Pan or zoom to explore</span></div>
+        <div id="map" role="region" aria-label="Orca sightings and movement outlook map"></div>
+      </div>
       <aside class="panel">
         <div class="panel-head">
           <div>
@@ -50,9 +53,9 @@
         </div>
         <button class="method-button" id="method-button" type="button">How this outlook works</button>
       </aside>
-      <div id="map" role="application" aria-label="Map of recent orca sightings and predicted movement area"></div>
     </section>
 
+    <p class="notice"><strong>Give whales space.</strong> Locations may be delayed or generalized to reduce disturbance. Follow local regulations and use official navigation resources.</p>
     <section class="cards">
       <article><p class="eyebrow">Sightings</p><h3>Provenance first</h3><p>Every point carries a source, time, and verification status. Unverified reports never drive the outlook.</p></article>
       <article><p class="eyebrow">Ocean layer</p><h3>Water is moving too</h3><p>Regional current vectors can gently adjust the recent travel trend—never replace observed animal behavior.</p></article>
@@ -73,7 +76,7 @@
     <p>This is a lightweight baseline model, not a biological prediction system. It should be validated against held-out tracks before any operational use.</p>
   </dialog>
 
-  <footer><span>Podline MVP</span><span id="updated">Data update: —</span><a href="https://github.com/" target="_blank" rel="noreferrer">View project</a></footer>
+  <footer><span>Podline MVP</span><span id="updated">Data update: —</span><a href="https://github.com/imthil/podline" target="_blank" rel="noreferrer">View project</a></footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="app.js" type="module"></script>
