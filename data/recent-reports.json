@@ -1,0 +1,407 @@
+{
+  "updated_at": "2026-12-13T06:42:21.619764+00:00",
+  "source_url": "https://salishsea.io/datasets/occurrences-v1",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "reports": [
+    {
+      "id": "maplify:whale_alert:264052",
+      "reported_at": "2026-12-13T00:21:00Z",
+      "latitude": 47.42,
+      "longitude": -122.4,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "East Passage"
+    },
+    {
+      "id": "maplify:whale_alert:264051",
+      "reported_at": "2026-12-12T23:57:00Z",
+      "latitude": 47.43,
+      "longitude": -122.42,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "East Passage"
+    },
+    {
+      "id": "maplify:whale_alert:264050",
+      "reported_at": "2026-12-12T23:37:00Z",
+      "latitude": 47.47,
+      "longitude": -122.41,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "East Passage"
+    },
+    {
+      "id": "maplify:whale_alert:264049",
+      "reported_at": "2026-12-12T23:33:00Z",
+      "latitude": 47.52,
+      "longitude": -122.42,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264047",
+      "reported_at": "2026-12-12T22:53:00Z",
+      "latitude": 47.54,
+      "longitude": -122.42,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264045",
+      "reported_at": "2026-12-12T22:26:00Z",
+      "latitude": 48.08,
+      "longitude": -122.62,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Admiralty Inlet"
+    },
+    {
+      "id": "maplify:whale_alert:264043",
+      "reported_at": "2026-12-12T22:07:00Z",
+      "latitude": 47.59,
+      "longitude": -122.37,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Elliott Bay"
+    },
+    {
+      "id": "maplify:whale_alert:264042",
+      "reported_at": "2026-12-12T21:53:00Z",
+      "latitude": 47.58,
+      "longitude": -122.47,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264041",
+      "reported_at": "2026-12-12T21:45:00Z",
+      "latitude": 47.59,
+      "longitude": -122.35,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Elliott Bay"
+    },
+    {
+      "id": "maplify:whale_alert:264039",
+      "reported_at": "2026-12-12T21:27:00Z",
+      "latitude": 47.6,
+      "longitude": -122.36,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Elliott Bay"
+    },
+    {
+      "id": "maplify:whale_alert:264038",
+      "reported_at": "2026-12-12T21:01:00Z",
+      "latitude": 47.63,
+      "longitude": -122.43,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Elliott Bay"
+    },
+    {
+      "id": "maplify:whale_alert:264037",
+      "reported_at": "2026-12-12T20:50:00Z",
+      "latitude": 47.63,
+      "longitude": -122.48,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264035",
+      "reported_at": "2026-12-12T20:38:00Z",
+      "latitude": 47.65,
+      "longitude": -122.49,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264034",
+      "reported_at": "2026-12-12T20:23:00Z",
+      "latitude": 47.68,
+      "longitude": -122.44,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Shilshole Bay"
+    },
+    {
+      "id": "maplify:whale_alert:264033",
+      "reported_at": "2026-12-12T20:00:00Z",
+      "latitude": 47.73,
+      "longitude": -122.45,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264032",
+      "reported_at": "2026-12-12T19:47:00Z",
+      "latitude": 47.73,
+      "longitude": -122.45,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264031",
+      "reported_at": "2026-12-12T19:12:00Z",
+      "latitude": 47.74,
+      "longitude": -122.44,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264030",
+      "reported_at": "2026-12-12T18:47:00Z",
+      "latitude": 47.77,
+      "longitude": -122.44,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264029",
+      "reported_at": "2026-12-12T18:28:00Z",
+      "latitude": 47.76,
+      "longitude": -122.44,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "salishsea:01a26c25-c306-73b1-91bb-7ca55be099d5",
+      "reported_at": "2026-12-12T18:20:00Z",
+      "latitude": 47.77,
+      "longitude": -122.46,
+      "source": "SalishSea.io \u2014 SalishSea.io Direct",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264028",
+      "reported_at": "2026-12-12T18:18:00Z",
+      "latitude": 47.78,
+      "longitude": -122.44,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264027",
+      "reported_at": "2026-12-12T17:52:00Z",
+      "latitude": 47.84,
+      "longitude": -122.46,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264026",
+      "reported_at": "2026-12-12T16:15:00Z",
+      "latitude": 48.57,
+      "longitude": -123.03,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "San Juan Channel"
+    },
+    {
+      "id": "salishsea:01a26a9a-195f-73e1-b56f-dd2128928e77",
+      "reported_at": "2026-12-12T14:05:00Z",
+      "latitude": 49.52,
+      "longitude": -124.02,
+      "source": "SalishSea.io \u2014 SalishSea.io Direct",
+      "locality": "Malaspina Strait"
+    },
+    {
+      "id": "maplify:whale_alert:264023",
+      "reported_at": "2026-12-11T21:55:00Z",
+      "latitude": 48.23,
+      "longitude": -122.66,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Penn Cove"
+    },
+    {
+      "id": "maplify:whale_alert:264022",
+      "reported_at": "2026-12-11T21:15:00Z",
+      "latitude": 48.22,
+      "longitude": -122.59,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Saratoga Passage"
+    },
+    {
+      "id": "maplify:whale_alert:264021",
+      "reported_at": "2026-12-11T20:50:00Z",
+      "latitude": 48.2,
+      "longitude": -122.55,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Saratoga Passage"
+    },
+    {
+      "id": "maplify:whale_alert:264019",
+      "reported_at": "2026-12-11T20:26:00Z",
+      "latitude": 48.18,
+      "longitude": -122.58,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Saratoga Passage"
+    },
+    {
+      "id": "maplify:whale_alert:264016",
+      "reported_at": "2026-12-11T20:02:00Z",
+      "latitude": 48.16,
+      "longitude": -122.54,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Saratoga Passage"
+    },
+    {
+      "id": "maplify:whale_alert:264015",
+      "reported_at": "2026-12-11T19:24:00Z",
+      "latitude": 48.13,
+      "longitude": -122.55,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Saratoga Passage"
+    },
+    {
+      "id": "maplify:whale_alert:264013",
+      "reported_at": "2026-12-11T18:30:00Z",
+      "latitude": 48.06,
+      "longitude": -122.53,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Holmes Harbor"
+    },
+    {
+      "id": "maplify:whale_alert:264012",
+      "reported_at": "2026-12-11T17:33:00Z",
+      "latitude": 48.04,
+      "longitude": -122.53,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Holmes Harbor"
+    },
+    {
+      "id": "maplify:whale_alert:264011",
+      "reported_at": "2026-12-11T17:00:00Z",
+      "latitude": 48.08,
+      "longitude": -122.54,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Holmes Harbor"
+    },
+    {
+      "id": "maplify:whale_alert:264007",
+      "reported_at": "2026-12-10T21:24:00Z",
+      "latitude": 47.69,
+      "longitude": -122.77,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Hood Canal"
+    },
+    {
+      "id": "maplify:whale_alert:264006",
+      "reported_at": "2026-12-10T17:58:00Z",
+      "latitude": 48.03,
+      "longitude": -122.31,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Possession Sound"
+    },
+    {
+      "id": "maplify:whale_alert:264004",
+      "reported_at": "2026-12-10T00:00:00Z",
+      "latitude": 48.21,
+      "longitude": -122.57,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Saratoga Passage"
+    },
+    {
+      "id": "maplify:whale_alert:264003",
+      "reported_at": "2026-12-09T23:13:00Z",
+      "latitude": 48.23,
+      "longitude": -122.65,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Penn Cove"
+    },
+    {
+      "id": "maplify:whale_alert:264002",
+      "reported_at": "2026-12-09T22:45:00Z",
+      "latitude": 48.23,
+      "longitude": -122.68,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Penn Cove"
+    },
+    {
+      "id": "maplify:whale_alert:264000",
+      "reported_at": "2026-12-09T22:30:00Z",
+      "latitude": 48.22,
+      "longitude": -122.72,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Penn Cove"
+    },
+    {
+      "id": "maplify:whale_alert:263999",
+      "reported_at": "2026-12-09T22:12:00Z",
+      "latitude": 48.23,
+      "longitude": -122.69,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Penn Cove"
+    },
+    {
+      "id": "maplify:whale_alert:263997",
+      "reported_at": "2026-12-09T19:59:00Z",
+      "latitude": 48.21,
+      "longitude": -122.61,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Saratoga Passage"
+    },
+    {
+      "id": "maplify:whale_alert:263994",
+      "reported_at": "2026-12-09T00:18:00Z",
+      "latitude": 47.42,
+      "longitude": -122.42,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "East Passage"
+    },
+    {
+      "id": "salishsea:01a25db4-9cda-7044-9e0e-968a14fc7435",
+      "reported_at": "2026-12-09T00:00:00Z",
+      "latitude": 47.88,
+      "longitude": -122.43,
+      "source": "SalishSea.io \u2014 SalishSea.io Direct",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:263993",
+      "reported_at": "2026-12-08T23:53:00Z",
+      "latitude": 47.48,
+      "longitude": -122.43,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "East Passage"
+    },
+    {
+      "id": "maplify:whale_alert:263991",
+      "reported_at": "2026-12-08T23:45:00Z",
+      "latitude": 47.47,
+      "longitude": -122.42,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "East Passage"
+    },
+    {
+      "id": "maplify:whale_alert:263990",
+      "reported_at": "2026-12-08T23:30:00Z",
+      "latitude": 47.48,
+      "longitude": -122.42,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "East Passage"
+    },
+    {
+      "id": "maplify:whale_alert:263989",
+      "reported_at": "2026-12-08T23:04:00Z",
+      "latitude": 47.51,
+      "longitude": -122.44,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:263988",
+      "reported_at": "2026-12-08T23:03:00Z",
+      "latitude": 47.53,
+      "longitude": -122.44,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:263987",
+      "reported_at": "2026-12-08T22:51:00Z",
+      "latitude": 47.54,
+      "longitude": -122.44,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    },
+    {
+      "id": "maplify:whale_alert:263986",
+      "reported_at": "2026-12-08T22:38:00Z",
+      "latitude": 47.53,
+      "longitude": -122.43,
+      "source": "SalishSea.io \u2014 Orca Network",
+      "locality": "Puget Sound"
+    }
+  ]
+}

@@ -81,3 +81,12 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5
 .track-key { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding-top: .8rem; }
 #track-status { margin: .25rem 0 1rem; color: var(--tundora); }
 .track-page #map { height: clamp(18rem, 61svh, 39rem); min-height: 0; }
+.reports-panel { border-top: 1px solid var(--alto); margin-bottom: 1.5rem; }
+.reports-toggle { display: flex; width: fit-content; align-items: center; gap: .6rem; min-height: 44px; font-weight: 700; cursor: pointer; }
+.reports-toggle input { margin: 0; inline-size: 1.15rem; block-size: 1.15rem; accent-color: var(--black); }
+.reports-toggle:has(input:disabled) { cursor: default; }
+.reports-panel p { margin: 0 0 .2rem; color: var(--tundora); font-size: .875rem; }
+.report-symbol { display: inline-block; width: 10px; height: 10px; border: 2px solid var(--tundora); background: var(--white); transform: rotate(45deg); }
+.report-marker { display: grid; place-items: center; }
+.report-marker .report-symbol { width: 13px; height: 13px; box-shadow: 0 0 0 1px #fff; }
+.report-popup p { margin: .25rem 0; }

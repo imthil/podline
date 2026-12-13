@@ -7,22 +7,28 @@ document.querySelector('#method-button').addEventListener('click', () => {
   document.querySelector('#method-dialog').showModal();
 });
 
+const pacificTime = new Intl.DateTimeFormat(undefined, {
+  month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+  timeZone: 'America/Los_Angeles', timeZoneName: 'short'
+});
+
+async function fetchSnapshot(name) {
+  const response = await fetch(`./data/${name}.json`);
+  if (!response.ok) throw new Error(`Could not load ${name}`);
+  return response.json();
+}
+
+const reportsRequest = fetchSnapshot('recent-reports').catch(() => null);
+let archiveLocation = null;
 try {
-  const [data, forecast] = await Promise.all(['sightings', 'forecast'].map(async name => {
-    const response = await fetch(`./data/${name}.json`);
-    if (!response.ok) throw new Error(`Could not load ${name}`);
-    return response.json();
-  }));
+  const [data, forecast] = await Promise.all(['sightings', 'forecast'].map(fetchSnapshot));
   const verified = data.sightings.filter(s => s.group && s.status === 'verified');
   const latest = verified.sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at))[0];
   if (!latest) {
     status.textContent = 'Waiting for a verified pod sighting.';
   } else {
     const location = [latest.latitude, latest.longitude];
-    const observed = new Date(latest.observed_at).toLocaleString([], {
-      month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
-      timeZone: 'America/Los_Angeles', timeZoneName: 'short'
-    });
+    const observed = pacificTime.format(new Date(latest.observed_at));
     document.querySelector('#pod-name').textContent = latest.group;
     document.querySelector('.live').textContent = data.demo ? 'Synthetic demo' : data.archive ? 'Research archive' : 'Salish Sea';
     document.querySelector('#last-observed').textContent = observed;
@@ -52,8 +58,82 @@ try {
       status.textContent = data.archive
         ? 'Historical sighting · live forecast unavailable.'
         : 'Waiting for enough recent sightings of this pod.';
+      if (data.archive) archiveLocation = location;
     }
   }
 } catch {
   status.textContent = 'Track data is temporarily unavailable.';
+}
+
+const reportsStatus = document.querySelector('#reports-status');
+const reportsToggle = document.querySelector('#reports-toggle');
+const snapshot = await reportsRequest;
+const snapshotTime = Date.parse(snapshot?.updated_at);
+const validReports = Array.isArray(snapshot?.reports) && Number.isFinite(snapshotTime);
+if (!validReports) {
+  reportsToggle.checked = false;
+  reportsStatus.textContent = 'Recent reports are temporarily unavailable.';
+} else {
+  const reports = snapshot.reports.filter(report =>
+    report &&
+    Number.isFinite(report.latitude) && Math.abs(report.latitude) <= 90 &&
+    Number.isFinite(report.longitude) && Math.abs(report.longitude) <= 180 &&
+    Number.isFinite(Date.parse(report.reported_at))
+  );
+  const lastChecked = pacificTime.format(new Date(snapshotTime));
+  const stale = Date.now() - snapshotTime > 24 * 60 * 60 * 1000;
+  const freshness = stale ? `Snapshot may be stale. Last updated ${lastChecked}.` : `Updated ${lastChecked}.`;
+  if (snapshot.source_url === 'https://salishsea.io/datasets/occurrences-v1') {
+    document.querySelector('#reports-source').href = snapshot.source_url;
+  }
+  if (!reports.length) {
+    reportsToggle.checked = false;
+    reportsStatus.textContent = `No recent reports in the latest snapshot. ${freshness}`;
+  } else {
+    const pane = map.createPane('recentReports');
+    pane.style.zIndex = '390';
+    const icon = L.divIcon({
+      className: 'report-marker',
+      html: '<i class="report-symbol" aria-hidden="true"></i>',
+      iconSize: [26, 26]
+    });
+    const layer = L.layerGroup();
+    for (const report of reports) {
+      const popup = document.createElement('div');
+      popup.className = 'report-popup';
+      const heading = document.createElement('strong');
+      heading.textContent = 'Recent orca report';
+      popup.append(heading);
+      for (const text of [
+        report.locality || 'Salish Sea',
+        `Reported time: ${pacificTime.format(new Date(report.reported_at))}`,
+        `Source: ${report.source || 'SalishSea.io'}`,
+        'Approximate location · pod identity unverified'
+      ]) {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = text;
+        popup.append(paragraph);
+      }
+      L.marker([report.latitude, report.longitude], {
+        icon,
+        pane: 'recentReports',
+        title: 'Recent orca report'
+      }).bindPopup(popup).addTo(layer);
+    }
+    reportsToggle.disabled = false;
+    const setLayerVisible = () => {
+      if (reportsToggle.checked) layer.addTo(map);
+      else layer.remove();
+      const count = `${reports.length} ${reports.length === 1 ? 'report' : 'reports'}`;
+      reportsStatus.textContent = `${count} ${reportsToggle.checked ? 'shown' : 'hidden'}. ${freshness}`;
+    };
+    reportsToggle.addEventListener('change', setLayerVisible);
+    setLayerVisible();
+    if (archiveLocation && reportsToggle.checked) {
+      map.fitBounds([archiveLocation, ...reports.map(report => [report.latitude, report.longitude])], {
+        padding: [32, 32],
+        maxZoom: 10
+      });
+    }
+  }
 }

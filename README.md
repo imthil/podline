@@ -10,6 +10,7 @@ Podline is a conservation-first prototype for viewing sourced orca sightings and
 - Responsive Leaflet map with the latest public-ready pod observation and a forecast when recent track data is available
 - A short-horizon baseline forecast derived from consecutive verified observations
 - Data provenance and a plain-language methodology panel
+- Optional recent reports from SalishSea.io, displayed as approximate locations with the reported timestamp and source credit
 - Scheduled GitHub Pages deployment with NOAA surface-current observations available separately from the forecast
 
 ## Run locally
@@ -46,6 +47,12 @@ Set the Actions secret `PODLINE_SIGHTINGS_URL` to an authorized HTTPS export con
 ```
 
 Only rows marked `verified` by the export owner, with a stable pod identity and an actual observation timestamp including its UTC offset, enter the forecast. The feed retains the archive fallback when unavailable. Acartia and Whale Alert responses sampled for this project contained trust flags and a record `created` field but lacked both a dedicated pod ID and a separate observation timestamp. They are excluded from automatic pod forecasting.
+
+## Open recent reports
+
+The separate reports layer reads the public [SalishSea.io Marine Mammal Occurrences archive](https://salishsea.io/datasets/occurrences-v1) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The importer keeps up to 50 orca reports from the last seven days, rounds coordinates to two decimal places, and credits SalishSea.io and the source collection. Times are labeled as reported because some records reflect report entry. Pod IDs are unverified in this archive. The reports snapshot is independent of the verified marker and forecast inputs.
+
+The same GitHub Pages job refreshes reports every six hours. A failed download leaves the checked-in snapshot available with its original date.
 
 ## Forecast and environmental validation
 
