@@ -34,17 +34,26 @@ jobs:
         run: python scripts/update_data.py
         env:
           PODLINE_SIGHTINGS_URL: ${{ secrets.PODLINE_SIGHTINGS_URL }}
-      - name: Refresh SalishSea.io orca reports
-        run: python scripts/refresh_recent_reports.py
-        continue-on-error: true
+      - name: Refresh SalishSea.io report groups
+        run: |
+          python scripts/refresh_recent_reports.py --history "$RUNNER_TEMP/podline-report-history.json" ||
+            python scripts/refresh_recent_reports.py --from-snapshot data/recent-reports.json
       - name: Generate the 30-minute report-based outlook
         run: node scripts/generate_report_ridge.mjs
+      - name: Evaluate and refresh one- to three-day report zones
+        run: |
+          history="$RUNNER_TEMP/podline-report-history.json"
+          if [[ ! -s "$history" ]] || ! node scripts/report-zone-model.mjs \
+              --history "$history" --output data/report-zone-outlook.json; then
+            printf '{"status":"unavailable","zones":[],"path":[]}\n' > data/report-zone-outlook.json
+          fi
       - uses: actions/configure-pages@v5
       - name: Stage public files
         run: |
-          mkdir _site
-          cp index.html styles.css app.js _site/
-          cp -R data _site/
+          mkdir -p _site/data
+          cp index.html styles.css app.js podline.svg _site/
+          cp data/sightings.json data/forecast.json data/currents.json \
+            data/report-groups.json data/report-ridge-outlook.json data/report-zone-outlook.json _site/data/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

@@ -7,10 +7,10 @@ Podline is a conservation-first prototype for viewing sourced orca sightings and
 
 ## What the MVP includes
 
-- Responsive Leaflet map with the latest public-ready pod observation and a forecast when recent track data is available
+- Full-screen Leaflet map with an orca marker for the latest public-ready pod observation and a separate forecast when verified track data is available
 - A short-horizon baseline forecast derived from consecutive verified observations
 - Data provenance and a plain-language methodology panel
-- Optional recent reports from SalishSea.io, displayed as approximate locations with the reported timestamp and source credit
+- Optional SalishSea.io report groups with a two-week window, an area count, and a ring showing geographic spread
 - Scheduled GitHub Pages deployment with NOAA surface-current observations available separately from the forecast
 
 ## Run locally
@@ -50,11 +50,15 @@ Only rows marked `verified` by the export owner, with a stable pod identity and 
 
 ## Open recent reports
 
-The separate reports layer reads the public [SalishSea.io Marine Mammal Occurrences archive](https://salishsea.io/datasets/occurrences-v1) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The importer keeps up to 50 orca reports from the last seven days, rounds coordinates to two decimal places, and credits SalishSea.io and the source collection. Times are labeled as reported because some records reflect report entry. Pod IDs are unverified in this archive. The reports snapshot is independent of the verified marker and forecast inputs.
+The separate reports layer uses the public [SalishSea.io Marine Mammal Occurrences archive](https://salishsea.io/datasets/occurrences-v1) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The importer rounds coordinates to two decimal places and groups nearby reports from the last 14 days. The map displays up to 12 groups, ordered by their latest report. A ring shows the spread of each group's report locations, including coordinate rounding. Some timestamps record when a report was entered. The archive does not establish pod identity.
 
-The GitHub Pages job is scheduled every 15 minutes. A failed download leaves the checked-in reports snapshot available with its original date.
+The GitHub Pages job is scheduled every 15 minutes. It stages the aggregated groups and outlook snapshots. The full normalized archive is refreshed in the Actions runner's temporary directory. To keep a local copy for replay, run `python3 scripts/refresh_recent_reports.py --history .podline/report-history.json`. A failed download uses the checked-in fallback, filtered to the same 14-day window and labeled with its original update time.
 
 The optional report-based movement estimate uses three reports from the same named water area and source collection, within the previous 24 hours. Successive reports must be 15–90 minutes apart, imply movement of at least 1.5 km and at most 15 km/h, and agree in heading within 75 degrees. GitHub Actions runs a frozen lightweight ridge model that predicts the 30-minute displacement relative to the last report, capped at 5 km. The shaded endpoint area is heuristic. The page labels expired estimates as past. The input reports can mix different groups, and the line has no coastline constraints. This layer is independent of the verified pod forecast.
+
+The one- to three-day outlook finds historical reports from similar starting areas and times of year. Each refresh incorporates newly matured examples and recalibrates the circle from previous forecast errors. A horizon needs to beat holding the last location in a chronological replay with both one- and six-hour assumed reporting delays. The circle targets 80% coverage of follow-up report locations. Its bearing points toward the report zone. A predicted route requires evidence of directional skill over a season-only baseline. The optional historical sequence layer illustrates recurring sequences of reported areas and shows how often they occurred on comparable archive days.
+
+Replay the model locally with `node scripts/report-zone-model.mjs --history .podline/report-history.json --backtest`. The report outlook and its model inputs are separate from the verified pod forecast.
 
 ## Forecast and environmental validation
 

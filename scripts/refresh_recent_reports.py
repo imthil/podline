@@ -4,7 +4,9 @@ import argparse
 import csv
 import io
 import json
+from collections import Counter
 from datetime import datetime, timedelta, timezone
+from math import asin, ceil, cos, radians, sin, sqrt
 from pathlib import Path
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
@@ -14,7 +16,10 @@ ARCHIVE = "https://salishsea.io/dwca/salishsea-occurrences-v1.zip"
 LICENSE = "https://creativecommons.org/licenses/by/4.0/"
 MAX_DOWNLOAD = 10 * 1024 * 1024
 MAX_OCCURRENCES = 80 * 1024 * 1024
-WINDOW = timedelta(days=7)
+WINDOW = timedelta(days=14)
+GROUP_DISTANCE_KM = 8
+MAX_GROUPS = 12
+DATA = Path(__file__).resolve().parents[1] / "data"
 
 
 def archive_reports(archive, now, window=WINDOW):
@@ -60,33 +65,94 @@ def archive_reports(archive, now, window=WINDOW):
     return sorted(reports.values(), key=lambda r: r["reported_at"], reverse=True)
 
 
-def recent_reports(archive, now):
-    return archive_reports(archive, now)[:50]
+def distance_km(a, b):
+    a_lat, b_lat = radians(a["latitude"]), radians(b["latitude"])
+    delta_lon = radians(b["longitude"] - a["longitude"])
+    arc = sin((b_lat - a_lat) / 2) ** 2 + cos(a_lat) * cos(b_lat) * sin(delta_lon / 2) ** 2
+    return 6371 * 2 * asin(sqrt(arc))
+
+
+def group_reports(reports):
+    pending = list(reports)
+    groups = []
+    while pending and len(groups) < MAX_GROUPS:
+        seed, *others = pending
+        members, pending = [seed], []
+        for report in others:
+            (members if distance_km(seed, report) <= GROUP_DISTANCE_KM else pending).append(report)
+
+        locations = Counter(report["locality"] for report in members if report["locality"])
+        center = {
+            name: round(sum(report[name] for report in members) / len(members), 2)
+            for name in ("latitude", "longitude")
+        }
+        # Add a coordinate-rounding margin to the distance to the farthest report.
+        radius = max(distance_km(center, report) for report in members) + 0.8
+        groups.append({
+            **center,
+            "label": locations.most_common(1)[0][0] if locations else "Salish Sea",
+            "latest_at": seed["reported_at"],
+            "report_count": len(members),
+            "radius_km": ceil(radius * 10) / 10,
+            "sources": sorted({report["source"] for report in members}),
+        })
+    return groups
+
+
+def save_json(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(payload, indent=2) + "\n")
+    temporary.replace(path)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--archive", type=Path, help="Use a local Darwin Core ZIP for testing")
-    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[1] / "data" / "recent-reports.json")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--archive", type=Path, help="Use a local Darwin Core ZIP for testing")
+    source.add_argument("--from-snapshot", type=Path, help="Use an earlier snapshot if the source is unreachable")
+    parser.add_argument("--output", type=Path, default=DATA / "recent-reports.json")
+    parser.add_argument("--groups-output", type=Path, default=DATA / "report-groups.json")
+    parser.add_argument("--history", type=Path, help="Write the full model input outside the public data directory")
     args = parser.parse_args()
     now = datetime.now(timezone.utc)
-    if args.archive:
-        reports = recent_reports(args.archive, now)
+    updated_at = now.isoformat()
+    if args.from_snapshot:
+        snapshot = json.loads(args.from_snapshot.read_text())
+        updated_at = snapshot["updated_at"]
+        reports = snapshot["reports"]
     else:
-        request = Request(ARCHIVE, headers={"User-Agent": "Podline public reports/1.0"})
-        with urlopen(request, timeout=30) as response:
-            download = response.read(MAX_DOWNLOAD + 1)
-        if len(download) > MAX_DOWNLOAD:
-            raise ValueError("Archive download exceeds the supported size")
-        reports = recent_reports(io.BytesIO(download), now)
-    snapshot = {
-        "updated_at": now.isoformat(),
+        archive = args.archive
+        if archive is None:
+            request = Request(ARCHIVE, headers={"User-Agent": "Podline public reports/1.0"})
+            with urlopen(request, timeout=30) as response:
+                download = response.read(MAX_DOWNLOAD + 1)
+            if len(download) > MAX_DOWNLOAD:
+                raise ValueError("Archive download exceeds the supported size")
+            archive = io.BytesIO(download)
+        reports = archive_reports(archive, now, window=None if args.history else WINDOW)
+        if args.history:
+            save_json(args.history, reports)
+
+    recent = [
+        report for report in reports
+        if now - WINDOW <= datetime.fromisoformat(report["reported_at"].replace("Z", "+00:00")) <= now
+    ]
+    recent.sort(key=lambda report: report["reported_at"], reverse=True)
+    provenance = {
+        "updated_at": updated_at,
         "source_url": SOURCE,
         "license_url": LICENSE,
-        "reports": reports,
     }
-    args.output.write_text(json.dumps(snapshot, indent=2) + "\n")
-    print(f"Selected {len(reports)} recent, openly licensed orca reports")
+    save_json(args.output, {**provenance, "reports": recent[:50]})
+    groups = group_reports(recent)
+    save_json(args.groups_output, {
+        **provenance,
+        "window_days": WINDOW.days,
+        "report_count": len(recent),
+        "groups": groups,
+    })
+    print(f"Summarized {len(recent)} openly licensed reports in {len(groups)} map groups")
 
 
 if __name__ == "__main__":

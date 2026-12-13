@@ -17,6 +17,25 @@ python3 -B -c 'import json,sys; from datetime import datetime,timezone; from scr
 
 Use `--export-ridge` in place of `--ridge` to reproduce the coefficients.
 
+## One- to three-day report zones
+
+The analog model matches earlier forecasts by season, report location, and report age. It refits from outcomes already available at each simulated issue time. A chronological replay scored forecasts issued every six hours in 2026 against the nearest later report within 12 hours of the target time. The table assumes a one-hour source delay.
+
+| Horizon | Cases | Analog error | Hold last report | Season only | Observed circle coverage |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 day | 864 | 52.29 km | 64.17 km | 52.83 km | 84.49% |
+| 2 days | 845 | 53.16 km | 67.83 km | 52.10 km | 83.08% |
+| 3 days | 838 | 55.28 km | 70.65 km | 53.83 km | 83.41% |
+
+All three forecasts also beat holding position when the assumed source delay was six hours. Improvement stayed positive at the lower 95% bootstrap bound when resampling 14-day blocks in both scenarios. The 80% target circles use errors from the preceding year. Coverage is measured only where a later report existed. The archive lacks historical ingest timestamps. Candidate settings were compared on 2026 results, so these are retrospective replay scores.
+
+The analog model did not reliably improve on a season-only forecast, so the replay does not support a predicted migration path. Its outlooks describe possible areas of future reports from an archive with mixed groups and uneven reporting effort.
+
+```sh
+python3 scripts/refresh_recent_reports.py --archive /tmp/salishsea-occurrences-v1.zip --history .podline/report-history.json
+node scripts/report-zone-model.mjs --history .podline/report-history.json --backtest
+```
+
 ## Research encounters
 
 The [October 2024 TidyTuesday snapshot](https://github.com/rfordatascience/tidytuesday/tree/main/data/2024/2024-10-15) transcribes [Center for Whale Research encounters](https://www.whaleresearch.com/encounters-map-2026). We accepted 64 encounters labeled J, K, or L alone (43 J, 15 L, 6 K). Each has a daytime Pacific clock time, two Salish Sea positions, a 15-minute to six-hour interval, and an implied speed at or below 25 km/h. Some source times lose AM/PM during transcription. The daylight and duration checks remove obvious inconsistencies but cannot verify every clock time. Start and end positions describe encounters with pod members and can differ from a pod's center.
