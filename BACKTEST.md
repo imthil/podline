@@ -1,5 +1,11 @@
 # Forecast backtest
 
+## Photo-confirmed pod routes
+
+The 2024 research archive provided 64 encounters with two timed positions per encounter. There were zero cases with a previous leg and a later observation in the same encounter for scoring a movement forecast. The 2026 public research map provided 28 single-pod timed start points out of 114 encounters, with zero same-pod follow-ups within six hours. Its 2026 map is a record of published encounters, so its pin dates do not establish when each location was first available to a forecaster. [Center for Whale Research encounter map](https://www.whaleresearch.com/encounters-map-2026)
+
+The Happywhale archive matched 64 timed regional photo identifications against the reviewed Southern Resident roster. Nineteen reported location accuracy of 500 m or better. Even when replaying those nineteen as if they had been available immediately and treating each pod's observations as one track, there were zero eligible one-hour forecast cases. Production requires an explicit track ID and availability timestamp. The map displays the sightings; the photo route gate has yet to pass for any pod. [Happywhale via OBIS-SEAMAP](https://seamap.env.duke.edu/dataset/1718/html)
+
 ## Thirty-minute report-based ridge model
 
 The model fits along-heading and cross-heading displacement using two recent leg speeds, turning angle, and report intervals. Ridge penalty is fixed at 10. Inputs are standardized using the training set, and outputs are capped at 5 km. The published coefficients were frozen after fitting 340 cases whose target times predate 2026. No verified pod data enter this model.

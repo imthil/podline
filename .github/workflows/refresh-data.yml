@@ -30,7 +30,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Refresh public records and outlook
+      - name: Set photo identification archive cache date
+        id: photo-date
+        run: date -u '+day=%Y-%m-%d' >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: photo-cache
+        with:
+          path: .podline/happywhale-sightings.json
+          key: podline-happywhale-v1-${{ steps.photo-date.outputs.day }}
+          restore-keys: podline-happywhale-v1-
+      - name: Refresh open photo identification metadata
+        if: steps.photo-cache.outputs.cache-hit != 'true'
+        run: python scripts/refresh_happywhale_photo_sightings.py --output .podline/happywhale-sightings.json
+        continue-on-error: true
+      - name: Refresh sightings and evaluate photo-confirmed pod routes
         run: python scripts/update_data.py
         env:
           PODLINE_SIGHTINGS_URL: ${{ secrets.PODLINE_SIGHTINGS_URL }}

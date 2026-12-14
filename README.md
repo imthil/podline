@@ -1,9 +1,15 @@
 # Podline
 
-Podline is a conservation-first prototype for viewing sourced orca sightings and a transparent six-hour movement outlook in the Salish Sea. It is designed to run on GitHub Pages with no application server.
+Podline maps sourced orca sightings and report outlooks in the Salish Sea. It runs on GitHub Pages with no application server.
 
 > [!IMPORTANT]
-> The public fallback is the photo-identified K Pod sighting off Point Robinson at 5 p.m. Pacific on December 8, 2026, from the [Orca Network](https://myemail.constantcontact.com/December-11--2026-WS-Report--K-Pod---L-Pod-visit-Puget-Sound--L-Pod-makes-their-way-south-in-the-Tacoma-Narrows---T68--T68A----s.html?soid=1101447505873&aid=gbsX3Ds4z78). The pin is approximate. Confirmed sightings stay on the default map for 14 days, then move to an optional archive layer. The fallback never feeds the verified movement forecast.
+Choose a pod in **Layers**. The default view shows the newest source-confirmed sighting, with older records available in the archive after 14 days. Select the orca marker for the observation time, location, and photo IDs.
+
+## Photo identifications
+
+GitHub Actions refreshes [Happywhale photo-ID records via OBIS-SEAMAP](https://seamap.env.duke.edu/dataset/1718/html) once a day and uses their latest sighting per matched pod. Podline matches a published photo identification to the [Orca Behavior Institute roster](https://www.orcabehaviorinstitute.org/meet-the-southern-resident-orcas). That identifies the photographed member's pod. The noncommercial archive is attributed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Podline publishes factual metadata and source links, with no photos copied into the site.
+
+The refresh also includes reviewed records from [Orca Network](https://myemail.constantcontact.com/December-11--2026-WS-Report--K-Pod---L-Pod-visit-Puget-Sound--L-Pod-makes-their-way-south-in-the-Tacoma-Narrows---T68--T68A----s.html?soid=1101447505873&aid=gbsX3Ds4z78) and the [Center for Whale Research](https://www.whaleresearch.com/encounters-map-2026). The published locations in these sources are approximate map pins.
 
 ## What the MVP includes
 
@@ -47,6 +53,8 @@ Set the Actions secret `PODLINE_SIGHTINGS_URL` to an authorized HTTPS export con
 ```
 
 Only rows marked `verified` by the export owner, with a stable pod identity and an actual observation timestamp including its UTC offset, enter the forecast. The feed retains the archive fallback when unavailable. Acartia and Whale Alert responses sampled for this project contained trust flags and a record `created` field but lacked both a dedicated pod ID and a separate observation timestamp. They are excluded from automatic pod forecasting.
+
+Photo-confirmed routes additionally require `photo_identified: true`, a HTTPS `source_url`, `approximate: false`, location accuracy of at most 500 m in `location_accuracy_m`, a publisher `track_id`, and the timestamp the observation became available in `available_at`. The route gate evaluates one-hour positions per pod against holding position and the existing weighted-velocity model on the same later observations. Both comparisons need reliable gains across independent days. A passing pod still needs a fresh same-track observation to show a route. Run `python3 scripts/photo_route_validation.py data/sightings.json` to inspect the paired-case results.
 
 ## Open recent reports
 

@@ -10,8 +10,15 @@ const pacificTime = new Intl.DateTimeFormat('en-US', {
 });
 const region = { center: [48.30, -123.08], zoom: 8 };
 const compact = window.matchMedia('(max-width: 640px)');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-byId('method-button').addEventListener('click', () => byId('method-dialog').showModal());
+const layersControl = byId('map-layers');
+const guide = byId('method-dialog');
+byId('method-button').addEventListener('click', () => {
+  layersControl.open = false;
+  guide.showModal();
+});
+guide.addEventListener('close', () => layersControl.querySelector('summary').focus());
 
 const validPoint = point => Array.isArray(point) && point.length === 2 && point.every(Number.isFinite) &&
   Math.abs(point[0]) <= 90 && Math.abs(point[1]) <= 180;
@@ -113,10 +120,36 @@ function multiDayOutlooks(snapshot, now) {
 }
 
 async function startMap(L) {
-  const layersControl = byId('map-layers');
-  const map = L.map('map', { scrollWheelZoom: 'center', minZoom: 6, maxZoom: 15 })
+  const map = L.map('map', {
+    zoomControl: false, scrollWheelZoom: 'center', minZoom: 6, maxZoom: 15,
+    zoomAnimation: !reducedMotion.matches, fadeAnimation: !reducedMotion.matches,
+    markerZoomAnimation: !reducedMotion.matches
+  })
     .setView(region.center, region.zoom);
-  map.on('click', () => { layersControl.open = false; });
+  L.control.zoom({ position: 'topright' }).addTo(map);
+  const outlookTrigger = byId('outlook-trigger');
+  const outlookPanel = byId('outlook-panel');
+  const setOutlookPanel = open => {
+    outlookPanel.hidden = !open;
+    outlookTrigger.setAttribute('aria-expanded', String(open));
+  };
+  map.on('click', () => {
+    layersControl.open = false;
+    setOutlookPanel(false);
+  });
+  layersControl.addEventListener('toggle', () => {
+    if (layersControl.open) setOutlookPanel(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || guide.open) return;
+    if (!outlookPanel.hidden) {
+      setOutlookPanel(false);
+      outlookTrigger.focus();
+    } else if (layersControl.open) {
+      layersControl.open = false;
+      layersControl.querySelector('summary').focus();
+    }
+  });
 
   const basemap = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -151,79 +184,116 @@ async function startMap(L) {
   );
 
   const verified = Array.isArray(data?.sightings) ? data.sightings : [];
-  const latest = verified.filter(sighting => sighting?.status === 'verified' && sighting.group &&
+  byId('photo-attribution').hidden = !verified.some(sighting => sighting?.dataset_url);
+  const sightingsByPod = new Map();
+  verified.filter(sighting => sighting?.status === 'verified' && sighting.group &&
     validPoint([sighting.latitude, sighting.longitude]) && Date.parse(sighting.observed_at) <= now)
-    .sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at))[0];
+    .sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at))
+    .forEach(sighting => {
+      if (!sightingsByPod.has(sighting.group)) sightingsByPod.set(sighting.group, sighting);
+    });
+
+  const podSelect = byId('confirmed-pod');
+  const locate = byId('locate-sighting');
+  const sightingLink = byId('sighting-source');
   const verifiedPoints = [];
-  if (latest) {
-    const age = now - Date.parse(latest.observed_at);
+  let marker;
+  let routeTimer;
+
+  function renderSighting(sighting) {
+    verifiedLayer.clearLayers();
+    verifiedPoints.length = 0;
+    clearTimeout(routeTimer);
+    if (!sighting) {
+      byId('pod-name').textContent = 'No confirmed sighting';
+      return;
+    }
+
+    const age = Date.now() - Date.parse(sighting.observed_at);
     const archived = !data.demo && age >= 14 * day;
-    const location = [latest.latitude, latest.longitude];
-    const observed = pacificDate.format(new Date(latest.observed_at));
-    const observedTime = pacificTime.format(new Date(latest.observed_at));
-    const sightingSource = httpsLink(latest.source_url);
+    const location = [sighting.latitude, sighting.longitude];
+    const observed = pacificDate.format(new Date(sighting.observed_at));
+    const observedTime = pacificTime.format(new Date(sighting.observed_at));
+    const sightingSource = httpsLink(sighting.source_url);
     const title = data.demo ? 'Example sighting' : archived ? 'Archived encounter' : 'Confirmed sighting';
-    byId('pod-name').textContent = archived ? 'No recent sighting' : latest.group;
-    byId('last-observed').textContent = archived
-      ? `Archive · ${latest.group} · ${observed}`
-      : [observedTime, latest.locality].filter(Boolean).join(' · ');
+    byId('pod-name').textContent = sighting.group;
+    byId('last-observed').textContent = archived ? `Archive · ${observed}` : observedTime;
     if (data.demo) byId('sighting-label').textContent = 'Example sighting';
     byId('verified-layer-label').textContent = title;
     byId('verified-description').textContent = data.demo
       ? 'Example sighting based on synthetic data.'
-      : 'Confirmed sightings are shown for 14 days. Older sightings are available in Layers.';
-    if (sightingSource) {
-      byId('sighting-source').href = sightingSource;
-      byId('sighting-source').hidden = false;
-    }
-    const forecastPath = Array.isArray(forecast?.path)
-      ? forecast.path.map(point => [point?.latitude, point?.longitude]).filter(validPoint)
+      : 'Choose a pod in Layers to see its latest confirmed encounter or photo-identified member.';
+    sightingLink.hidden = !sightingSource;
+    if (sightingSource) sightingLink.href = sightingSource;
+
+    const podForecast = forecast?.by_pod?.[sighting.group] ?? forecast;
+    const forecastPath = Array.isArray(podForecast?.path)
+      ? podForecast.path.map(point => [point?.latitude, point?.longitude]).filter(validPoint)
       : [];
+    const horizon = podForecast?.horizon_hours ?? 6;
+    const expires = Math.min(6, horizon) * 60 * minute;
+    const hasForecast = (data.demo || (!sighting.approximate && age < expires)) &&
+      forecastPath.length && podForecast.group === sighting.group && podForecast.generated_from === sighting.observed_at;
+    byId('track-status').textContent = hasForecast ? `${horizon}-hour pod outlook` : '';
     verifiedPoints.push(location);
-    if ((data.demo || (!data.archive && age < 6 * 60 * minute)) && forecastPath.length &&
-        forecast.group === latest.group && forecast.generated_from === latest.observed_at) {
+    if (hasForecast) {
       L.polyline([location, ...forecastPath], { color: '#15202a', weight: 7, interactive: false }).addTo(verifiedLayer);
       L.polyline([location, ...forecastPath], { color: '#fff', weight: 3, dashArray: '7 7', interactive: false }).addTo(verifiedLayer);
-      byId('track-status').textContent = data.demo ? 'Example six-hour path' : 'Six-hour pod forecast';
       verifiedPoints.push(...forecastPath);
-    } else if (!archived) {
-      byId('track-status').textContent = latest.verification
-        ? [latest.verification, latest.source].filter(Boolean).join(' · ')
-        : 'Pod forecast unavailable';
+      if (!data.demo) routeTimer = window.setTimeout(() => {
+        const visible = verifiedToggle.checked;
+        renderSighting(sighting);
+        verifiedToggle.checked = visible;
+        updateVisibleLayers();
+      }, expires - age + 50);
     }
-    const marker = L.marker(location, {
+
+    const ids = Array.isArray(sighting.individual_ids) ? sighting.individual_ids.join(', ') : '';
+    marker = L.marker(location, {
       icon: L.divIcon({
         className: 'confirmed-marker',
         html: '<img src="./podline.svg" alt="">',
         iconSize: [38, 38]
       }),
-      title: `${latest.group} · ${title}`,
-      alt: `${latest.group} · ${title}`,
+      title: `${sighting.group} · ${title}`,
+      alt: `${sighting.group} · ${title}`,
       zIndexOffset: 500
-    }).bindPopup(popupContent(`${latest.group} · ${title}`, [
-      latest.locality, observedTime,
-      latest.source, (data.archive || latest.approximate) ? 'Approximate encounter location' : ''
+    }).bindPopup(popupContent(`${sighting.group} · ${title}`, [
+      sighting.locality, observedTime, [sighting.source, sighting.reference].filter(Boolean).join(' · '),
+      ids ? `Photo IDs · ${ids}` : '', sighting.approximate ? 'Approximate location' : ''
     ], sightingSource)).addTo(verifiedLayer);
 
-    const locate = byId('locate-sighting');
-    if (archived) {
-      locate.setAttribute('aria-label', 'Show archived encounter on the map');
-      locate.title = 'Show archive';
-    }
+    locate.setAttribute('aria-label', archived ? 'Show archived encounter on the map' : 'Show confirmed sighting on the map');
+    locate.title = archived ? 'Show archive' : 'Show sighting';
     locate.disabled = false;
-    locate.addEventListener('click', () => {
-      verifiedToggle.checked = true;
-      updateVisibleLayers();
-      map.setView(location, Math.max(10, map.getZoom()));
-      marker.openPopup();
-    });
     verifiedToggle.checked = !archived;
     verifiedToggle.disabled = false;
-  } else {
-    byId('pod-name').textContent = 'No recent sighting';
-    byId('track-status').textContent = 'Confirmed sightings unavailable';
-    verifiedToggle.checked = false;
   }
+
+  for (const group of [...sightingsByPod.keys()].sort((a, b) => a.localeCompare(b))) {
+    const option = document.createElement('option');
+    option.value = group;
+    option.textContent = group;
+    podSelect.append(option);
+  }
+  podSelect.hidden = sightingsByPod.size < 2;
+  const newest = sightingsByPod.values().next().value;
+  if (newest) podSelect.value = newest.group;
+  renderSighting(newest);
+  podSelect.addEventListener('change', () => {
+    renderSighting(sightingsByPod.get(podSelect.value));
+    updateVisibleLayers();
+    if (verifiedToggle.checked && !map.getBounds().pad(-.1).contains(marker.getLatLng())) {
+      map.panTo(marker.getLatLng(), { animate: !reducedMotion.matches });
+    }
+  });
+  locate.addEventListener('click', () => {
+    if (!marker) return;
+    verifiedToggle.checked = true;
+    updateVisibleLayers();
+    map.setView(marker.getLatLng(), Math.max(10, map.getZoom()), { animate: !reducedMotion.matches });
+    marker.openPopup();
+  });
 
   const groupsUpdated = Date.parse(groupsData?.updated_at);
   const hasGroupData = Array.isArray(groupsData?.groups) && Number.isFinite(groupsUpdated);
@@ -234,25 +304,51 @@ async function startMap(L) {
   }) : [];
   const reportPoints = groups.map(group => [group.latitude, group.longitude]);
   const groupsStale = !hasGroupData || now - groupsUpdated > day;
-  for (const [index, group] of groups.entries()) {
-    const location = reportPoints[index];
-    const radius = Number.isFinite(group.radius_km) && group.radius_km > 0 ? group.radius_km : 0;
-    const count = `${group.report_count} unverified ${group.report_count === 1 ? 'report' : 'reports'}`;
-    const locality = group.label || 'Salish Sea';
-    const sourceCredits = Array.isArray(group.sources) ? group.sources.filter(source => typeof source === 'string') : [];
-    if (radius) {
-      L.circle(location, { pane: 'reportSpreads', radius: radius * 1000, interactive: false,
-        color: '#65e3d0', weight: 1.5, fillOpacity: .13 }).addTo(reportLayer);
+  function renderReportGroups() {
+    reportLayer.clearLayers();
+    const clusters = [];
+    for (const [index, group] of groups.entries()) {
+      const location = reportPoints[index];
+      const position = map.project(location);
+      const nearby = clusters.find(cluster => cluster.position.distanceTo(position) < 42);
+      if (nearby) nearby.groups.push(group);
+      else clusters.push({ location, position, groups: [group] });
     }
-    L.marker(location, {
-      title: `${locality} · ${count}`, alt: `${locality} · ${count}`,
-      icon: L.divIcon({ className: 'cluster-marker', iconSize: [28, 28], html: `<span>${group.report_count}</span>` })
-    }).bindPopup(popupContent(locality, [
-      count, `Latest ${pacificTime.format(new Date(group.latest_at))}`,
-      radius ? `Report spread · ${Number(radius.toFixed(1))} km radius` : '',
-      'Pod identity unverified', ...sourceCredits
-    ])).addTo(reportLayer);
+
+    for (const cluster of clusters) {
+      const { location } = cluster;
+      const combined = cluster.groups.length > 1;
+      const quantity = cluster.groups.reduce((count, group) => count + group.report_count, 0);
+      const count = `${quantity} unverified ${quantity === 1 ? 'report' : 'reports'}`;
+      const [group] = cluster.groups;
+      const locality = combined ? 'Report groups' : group.label || 'Salish Sea';
+      const title = combined ? `${count} · Zoom in to see groups` : `${locality} · ${count}`;
+      const icon = L.divIcon({
+        className: 'cluster-marker', iconSize: [28, 28], html: `<span>${quantity}</span>`
+      });
+      const badge = L.marker(location, { title, alt: title, icon });
+      if (combined && map.getZoom() < map.getMaxZoom()) {
+        badge.on('click', () => map.setView(location, Math.min(map.getZoom() + 2, map.getMaxZoom()), {
+          animate: !reducedMotion.matches
+        }));
+      } else {
+        const radius = Number.isFinite(group.radius_km) && group.radius_km > 0 ? group.radius_km : 0;
+        const sourceCredits = Array.isArray(group.sources) ? group.sources.filter(source => typeof source === 'string') : [];
+        if (!combined && radius) {
+          L.circle(location, { pane: 'reportSpreads', radius: radius * 1000, interactive: false,
+            color: '#76ddca', weight: 1, opacity: .6, fillOpacity: .07 }).addTo(reportLayer);
+        }
+        badge.bindPopup(popupContent(locality, [
+          count, `Latest ${pacificTime.format(new Date(group.latest_at))}`,
+          !combined && radius ? `Report spread · ${Number(radius.toFixed(1))} km radius` : '',
+          'Pod identity unverified', ...sourceCredits
+        ]));
+      }
+      badge.addTo(reportLayer);
+    }
   }
+  renderReportGroups();
+  map.on('zoomend', renderReportGroups);
   reportsToggle.disabled = groups.length === 0;
   reportsToggle.checked = groups.length > 0;
   byId('reports-status').textContent = groups.length
@@ -288,7 +384,7 @@ async function startMap(L) {
         : 'A past pattern in report locations. Pod identity is unknown.';
     }
     routeToggle.disabled = false;
-    routeToggle.checked = !historical;
+    routeToggle.checked = false;
     L.polyline(route, {
       pane: 'reportRoute', color: '#b7adfa', weight: 3, opacity: .96, dashArray: '6 7'
     }).bindTooltip(routeName, { className: 'map-tooltip', sticky: true }).addTo(routeLayer);
@@ -309,7 +405,16 @@ async function startMap(L) {
     horizons.append(button);
     return button;
   });
-  outlookToggle.checked = !!options.length;
+  outlookToggle.checked = false;
+  outlookTrigger.addEventListener('click', () => {
+    const open = outlookPanel.hidden;
+    layersControl.open = false;
+    setOutlookPanel(open);
+    if (open && !outlookToggle.disabled && !outlookToggle.checked) {
+      outlookToggle.checked = true;
+      renderOutlook();
+    }
+  });
 
   function updateVisibleLayers() {
     for (const [toggle, layer] of [[verifiedToggle, verifiedLayer], [reportsToggle, reportLayer],
@@ -333,6 +438,7 @@ async function startMap(L) {
     });
     horizons.hidden = horizonButtons.filter(button => !button.disabled).length < 2;
     outlookToggle.disabled = !option;
+    outlookTrigger.dataset.active = String(Boolean(option && outlookToggle.checked));
     if (!option) {
       status.textContent = groupsStale ? 'Waiting for an updated report snapshot'
         : 'No current report outlook';
@@ -372,8 +478,9 @@ async function startMap(L) {
     ];
     if (points.length) {
       map.fitBounds(points, {
-        paddingTopLeft: compact.matches ? [34, 43] : [75, 48],
-        paddingBottomRight: compact.matches ? [34, 34] : [75, 130],
+        animate: !reducedMotion.matches,
+        paddingTopLeft: compact.matches ? [32, 40] : [60, 40],
+        paddingBottomRight: compact.matches ? [52, 35] : [78, 110],
         maxZoom: 10
       });
     } else {

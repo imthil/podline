@@ -1,0 +1,59 @@
+{
+  "sources": {
+    "orca-network-dec-11-2026": {
+      "name": "Orca Network",
+      "url": "https://myemail.constantcontact.com/December-11--2026-WS-Report--K-Pod---L-Pod-visit-Puget-Sound--L-Pod-makes-their-way-south-in-the-Tacoma-Narrows---T68--T68A----s.html?soid=1101447505873&aid=gbsX3Ds4z78"
+    },
+    "cwr-encounter-109-2026": {
+      "name": "Center for Whale Research",
+      "url": "https://www.whaleresearch.com/encounters-map-2026",
+      "reference": "Encounter #109"
+    }
+  },
+  "sightings": [
+    {
+      "id": "orca-network-2026-12-09-t68-penn-cove",
+      "group": "T68 group",
+      "individual_ids": ["T68", "T68C4"],
+      "observed_at": "2026-12-09T22:30:00Z",
+      "latitude": 48.22,
+      "longitude": -122.72,
+      "approximate": true,
+      "locality": "Penn Cove",
+      "source_key": "orca-network-dec-11-2026"
+    },
+    {
+      "id": "orca-network-2026-12-08-k-pod-point-robinson",
+      "group": "K Pod",
+      "individual_ids": ["K12"],
+      "observed_at": "2026-12-09T01:00:00Z",
+      "latitude": 47.39,
+      "longitude": -122.37,
+      "approximate": true,
+      "locality": "Off Point Robinson, Maury Island",
+      "source_key": "orca-network-dec-11-2026"
+    },
+    {
+      "id": "orca-network-2026-12-07-l-pod-anderson-island",
+      "group": "L Pod",
+      "individual_ids": ["L87"],
+      "observed_at": "2026-12-07T23:26:00Z",
+      "latitude": 47.15,
+      "longitude": -122.65,
+      "approximate": true,
+      "locality": "Off Anderson Island, South Puget Sound",
+      "source_key": "orca-network-dec-11-2026"
+    },
+    {
+      "id": "cwr-2026-109-start",
+      "group": "J Pod",
+      "individual_ids": ["J19", "J22", "J26", "J35", "J38", "J39", "J57", "J65"],
+      "observed_at": "2026-11-07T16:50:00Z",
+      "latitude": 47.75,
+      "longitude": -122.43,
+      "approximate": true,
+      "locality": "Off Richmond Beach, Puget Sound",
+      "source_key": "cwr-encounter-109-2026"
+    }
+  ]
+}

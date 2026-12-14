@@ -10,10 +10,17 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+if __package__:
+    from .photo_route_validation import validated_photo_routes
+else:
+    from photo_route_validation import validated_photo_routes
+
 ROOT = Path(__file__).resolve().parents[1]
 SIGHTINGS = ROOT / "data" / "sightings.json"
 FORECAST = ROOT / "data" / "forecast.json"
 CURRENTS = ROOT / "data" / "currents.json"
+PHOTO_SIGHTINGS = Path(__file__).with_name("photo_sightings.json")
+HAPPYWHALE_SIGHTINGS = ROOT / ".podline" / "happywhale-sightings.json"
 CURRENT_SOURCE = "https://upwell.pfeg.noaa.gov/erddap/griddap/ucsdHfrW6"
 
 
@@ -58,7 +65,10 @@ def fetch_partner_sightings(url: str) -> list[dict]:
     """Read an authorized export of public-ready, vetted pod observations."""
     if urllib.parse.urlsplit(url).scheme != "https":
         raise ValueError("The partner export must use HTTPS")
-    data = get_json(url)
+    return verify_sightings(get_json(url))
+
+
+def verify_sightings(data: dict) -> list[dict]:
     if data.get("demo") or not isinstance(data.get("sightings"), list):
         raise ValueError("Expected a real sightings array")
     vetted = {}
@@ -82,6 +92,23 @@ def fetch_partner_sightings(url: str) -> list[dict]:
                 "observed_at": observed.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
                 "latitude": lat, "longitude": lon, "status": "verified",
             }
+            for field in ("locality", "reference", "track_id"):
+                if isinstance(row.get(field), str) and row[field].strip():
+                    record[field] = row[field].strip()
+            if isinstance(row.get("source_url"), str) and urllib.parse.urlsplit(row["source_url"]).scheme == "https":
+                record["source_url"] = row["source_url"]
+            if isinstance(row.get("approximate"), bool):
+                record["approximate"] = row["approximate"]
+            if row.get("photo_identified") is True:
+                if "source_url" not in record:
+                    continue
+                record.update(photo_identified=True, verification="Photo-identified")
+                identifiers = row.get("individual_ids")
+                if isinstance(identifiers, list):
+                    record["individual_ids"] = sorted({value.strip() for value in identifiers if isinstance(value, str) and value.strip()})
+                for field in ("available_at", "location_accuracy_m"):
+                    if field in row:
+                        record[field] = row[field]
             if record_id in vetted and vetted[record_id] != record:
                 conflicts.add(record_id)
             vetted[record_id] = record
@@ -91,6 +118,20 @@ def fetch_partner_sightings(url: str) -> list[dict]:
     if not records:
         raise ValueError("The export has no usable vetted pod observations")
     return records
+
+
+def reviewed_photo_sightings() -> list[dict]:
+    review = json.loads(PHOTO_SIGHTINGS.read_text())
+    rows = []
+    for entry in review["sightings"]:
+        source = review["sources"][entry["source_key"]]
+        if not entry.get("individual_ids"):
+            raise ValueError("Reviewed photo sightings require a published individual ID")
+        rows.append({
+            **entry, "source": source["name"], "source_url": source["url"],
+            "reference": source.get("reference"), "photo_identified": True, "status": "verified",
+        })
+    return [{**row, "reviewed_photo": True} for row in verify_sightings({"sightings": rows})]
 
 
 def destination(lat: float, lon: float, east_km: float, north_km: float) -> tuple[float, float]:
@@ -157,30 +198,60 @@ def main() -> None:
     else:
         CURRENTS.write_text(json.dumps(currents) + "\n")
     data = json.loads(SIGHTINGS.read_text())
-    partner_records = [s for s in data["sightings"] if s["status"] == "verified"]
+    saved = [s for s in data["sightings"] if s["status"] == "verified"]
+    partner_records = [] if data.get("archive") else [row for row in saved if not row.get("reviewed_photo")]
+    try:
+        reviewed = reviewed_photo_sightings()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"Reviewed photo refresh skipped ({type(exc).__name__})")
+        reviewed = [row for row in saved if row.get("reviewed_photo") or data.get("archive")]
+    if HAPPYWHALE_SIGHTINGS.is_file():
+        try:
+            records = verify_sightings(json.loads(HAPPYWHALE_SIGHTINGS.read_text()))
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f"Open photo metadata skipped ({type(exc).__name__})")
+        else:
+            reviewed.extend({
+                **record, "reviewed_photo": True, "approximate": True,
+                "verification": "Photo-identified member",
+                "dataset_url": "https://seamap.env.duke.edu/dataset/1718/html",
+                "license_url": "https://creativecommons.org/licenses/by-nc/4.0/",
+            } for record in records if record.get("photo_identified"))
     if partner_url := os.getenv("PODLINE_SIGHTINGS_URL"):
         try:
             records = fetch_partner_sightings(partner_url)
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             print(f"Verified feed refresh skipped ({type(exc).__name__})")
         else:
-            latest_feed = max(timestamp(row["observed_at"]) for row in records)
-            latest_saved = max((timestamp(row["observed_at"]) for row in partner_records), default=None)
-            if latest_saved and not data.get("demo") and latest_feed < latest_saved:
-                print("Verified feed is older than the saved sighting")
-            else:
-                partner_records = records
-                data["demo"] = False
-                data["archive"] = False
-                print(f"Loaded {len(partner_records)} vetted pod observations")
+            partner_records = records
+            data["demo"] = False
+            print(f"Loaded {len(partner_records)} vetted pod observations")
     try:
         historical = fetch_obis()
     except Exception as exc:  # Keep the last usable site when an upstream service is unavailable.
         print(f"OBIS refresh skipped: {exc}")
         historical = [s for s in data["sightings"] if s["status"] == "historical"]
-    data.update({"updated_at": datetime.now(timezone.utc).isoformat(), "sightings": partner_records + historical})
+    now = datetime.now(timezone.utc)
+    records = {row["id"]: row for row in partner_records}
+    if not data.get("demo"):
+        for row in reviewed:
+            records.setdefault(row["id"], row)
+    verified = sorted(records.values(), key=lambda row: timestamp(row["observed_at"]), reverse=True)
+    data.update({"updated_at": now.isoformat(), "archive": not partner_records, "sightings": verified + historical})
     SIGHTINGS.write_text(json.dumps(data, indent=2) + "\n")
-    forecast = None if data.get("archive") else build_forecast(data["sightings"], demo=data.get("demo", False))
+
+    legacy_tracks = {}
+    for row in partner_records:
+        if not row.get("photo_identified") and not row.get("approximate"):
+            legacy_tracks.setdefault(row["group"], []).append(row)
+    routes = {}
+    for group, track in legacy_tracks.items():
+        if route := build_forecast(track, demo=data.get("demo", False)):
+            routes[group] = route
+    if not data.get("demo"):
+        routes.update(validated_photo_routes(verified, now=now))
+    latest_route = next((routes[row["group"]] for row in verified if row["group"] in routes), None)
+    forecast = {**latest_route, "by_pod": routes} if latest_route else None
     FORECAST.write_text(json.dumps(forecast, indent=2) + "\n")
 
 

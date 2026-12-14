@@ -2,84 +2,83 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101318">
-  <meta name="description" content="Explore confirmed orca sightings, recent report clusters and report outlooks on an interactive map of the Salish Sea.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101519">
+  <meta name="description" content="Explore confirmed orca sightings and report outlooks on an interactive map of the Salish Sea.">
   <title>Podline · Salish Sea orca map</title>
   <link rel="icon" type="image/svg+xml" href="./podline.svg">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script defer src="app.js?v=9" type="module"></script>
+  <script defer src="app.js?v=10" type="module"></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="./" aria-label="Podline home"><img src="./podline.svg" alt="" width="36" height="36">Podline</a>
     <h1>Salish Sea</h1>
-    <button class="info-button" id="method-button" type="button">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01" stroke-linecap="round"/></svg>
-      <span>About</span>
-    </button>
+    <details class="layer-control" id="map-layers">
+      <summary title="Map layers">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
+        <span>Layers</span>
+      </summary>
+      <div class="layer-list">
+        <label class="layer-option">
+          <img class="legend-orca" src="./podline.svg" alt="" width="20" height="20">
+          <span id="verified-layer-label">Confirmed sighting</span>
+          <input id="verified-toggle" type="checkbox" aria-controls="map" disabled>
+        </label>
+        <select id="confirmed-pod" class="pod-select" aria-label="Confirmed pod" hidden></select>
+        <label class="layer-option">
+          <i class="legend-icon report-key" aria-hidden="true"></i>
+          <span>Unverified reports<small>Past 14 days</small></span>
+          <input id="reports-toggle" type="checkbox" aria-controls="map" checked disabled>
+        </label>
+        <label class="layer-option">
+          <i class="legend-icon outlook-key" aria-hidden="true"></i>
+          <span>Report outlook<small>Low confidence</small></span>
+          <input id="outlook-toggle" type="checkbox" aria-controls="map" disabled>
+        </label>
+        <label class="layer-option" id="route-option" hidden>
+          <i class="legend-icon route-key" aria-hidden="true"></i>
+          <span id="route-label">Historical report sequence</span>
+          <input id="route-toggle" type="checkbox" aria-controls="map" disabled>
+        </label>
+        <div class="layer-foot">
+          <span id="reports-status" role="status">Loading reports…</span>
+          <button class="guide-button" id="method-button" type="button" aria-label="About this map">Map guide</button>
+        </div>
+      </div>
+    </details>
   </header>
   <main class="map-deck">
     <div class="map-shell">
       <div id="map" role="region" aria-label="Interactive Salish Sea orca map"></div>
-      <div class="map-controls">
-        <details class="layer-control" id="map-layers">
-          <summary>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
-            Layers
-            <svg class="chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
-          </summary>
-          <div class="layer-list">
-            <label class="layer-option">
-              <img class="legend-orca" src="./podline.svg" alt="" width="20" height="20">
-              <span id="verified-layer-label">Confirmed sighting</span>
-              <input id="verified-toggle" type="checkbox" aria-controls="map" disabled>
-            </label>
-            <label class="layer-option">
-              <i class="legend-icon report-key" aria-hidden="true"></i>
-              <span>Unverified reports<small>Past 14 days</small></span>
-              <input id="reports-toggle" type="checkbox" aria-controls="map" checked disabled>
-            </label>
-            <label class="layer-option">
-              <i class="legend-icon outlook-key" aria-hidden="true"></i>
-              <span>Report outlook<small>Low confidence</small></span>
-              <input id="outlook-toggle" type="checkbox" aria-controls="map" checked disabled>
-            </label>
-            <label class="layer-option" id="route-option" hidden>
-              <i class="legend-icon route-key" aria-hidden="true"></i>
-              <span id="route-label">Likely report path</span>
-              <input id="route-toggle" type="checkbox" aria-controls="map" checked disabled>
-            </label>
-            <div class="layer-foot" id="reports-status" role="status">Loading reports…</div>
-          </div>
-        </details>
-        <button class="center-control" id="center-map" type="button" aria-label="Fit map to visible sightings" title="Fit to sightings">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
-        </button>
-      </div>
+      <button class="center-control icon-button" id="center-map" type="button" aria-label="Fit map to visible sightings" title="Fit to sightings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
+      </button>
       <p class="map-error" id="map-error" role="status" hidden>Map tiles are temporarily unavailable.</p>
     </div>
-    <div class="map-rail">
-      <section class="rail-card sighting-card" aria-labelledby="sighting-label">
-        <img class="card-orca" src="./podline.svg" alt="" width="38" height="38">
+    <div class="map-dock">
+      <section class="sighting" aria-labelledby="sighting-label">
         <div class="sighting-detail">
-          <h2 id="sighting-label">Confirmed sightings</h2>
+          <h2 id="sighting-label">Confirmed sighting</h2>
           <strong id="pod-name">Loading…</strong>
           <span id="last-observed" class="secondary"></span>
-          <span id="track-status" class="secondary" role="status"></span>
+          <span id="track-status" class="visually-hidden" role="status"></span>
         </div>
-        <button class="locate-button" id="locate-sighting" type="button" aria-label="Zoom to the confirmed sighting" title="Zoom to confirmed sighting" disabled>
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10c0 4.2-7 9-7 9s-7-4.8-7-9a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg>
+        <button class="icon-button locate-button" id="locate-sighting" type="button" aria-label="Zoom to the confirmed sighting" title="Zoom to confirmed sighting" disabled>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10c0 4.2-7 9-7 9s-7-4.8-7-9a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.3"/></svg>
         </button>
       </section>
-      <section class="rail-card outlook-card" aria-labelledby="outlook-label">
+      <button class="outlook-trigger" id="outlook-trigger" type="button" aria-expanded="false" aria-controls="outlook-panel">
+        <i class="legend-icon outlook-key" aria-hidden="true"></i><span>Outlook</span>
+      </button>
+      <section class="outlook-panel" id="outlook-panel" aria-labelledby="outlook-label" hidden>
         <div class="outlook-head">
-          <h2 id="outlook-label"><i class="legend-icon outlook-key" aria-hidden="true"></i> Report outlook</h2>
+          <h2 id="outlook-label">Report outlook</h2>
           <span class="confidence">Low confidence</span>
         </div>
-        <div class="horizons" id="horizons" role="group" aria-label="Forecast horizon" hidden></div>
+        <div class="horizons" id="horizons" role="group" aria-label="Report forecast horizon" hidden></div>
         <p id="outlook-status" class="secondary" role="status">Checking recent reports…</p>
         <p id="outlook-note" class="secondary" hidden></p>
       </section>
@@ -87,15 +86,17 @@
   </main>
 
   <dialog id="method-dialog" aria-labelledby="method-title">
-    <form method="dialog"><button class="close" aria-label="Close map guide">×</button></form>
-    <h2 id="method-title">About this map</h2>
+    <form method="dialog"><button class="close icon-button" aria-label="Close map guide">×</button></form>
+    <h2 id="method-title">Map guide</h2>
     <dl class="map-guide">
-      <div><dt>Orca marker</dt><dd id="verified-description">Last confirmed sighting.</dd></div>
-      <div><dt>Teal circles</dt><dd>Groups of unverified reports from the past 14 days. Rings show the geographic spread of the reports.</dd></div>
-      <div><dt>Amber zone</dt><dd>Low-confidence estimate for a follow-up report. The arrow points toward the report zone. Pod identity is unknown.</dd></div>
-      <div id="route-guide" hidden><dt>Dashed route</dt><dd id="route-description">Likely progression of reported sightings.</dd></div>
+      <div><dt>Orca marker</dt><dd id="verified-description">Confirmed sighting.</dd></div>
+      <div><dt>Teal groups</dt><dd>Unverified reports from the past 14 days. Rings show their spread.</dd></div>
+      <div><dt>Pod outlook</dt><dd>Photo-confirmed routes require a fresh track and a passing backtest.</dd></div>
+      <div><dt>Amber zone</dt><dd>Where a follow-up report may appear. Pod identity is unknown.</dd></div>
+      <div id="route-guide" hidden><dt>Dashed route</dt><dd id="route-description">Historical report sequence.</dd></div>
     </dl>
     <p class="source-links"><a id="reports-source" href="https://salishsea.io/datasets/occurrences-v1">SalishSea.io reports</a><a id="reports-license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><a id="sighting-source" hidden>Confirmed sighting record</a></p>
+    <p class="source-links" id="photo-attribution" hidden><a href="https://seamap.env.duke.edu/dataset/1718/html">Happywhale contributors via OBIS-SEAMAP</a><a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a></p>
   </dialog>
 </body>
 </html>
